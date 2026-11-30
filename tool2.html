@@ -24,7 +24,7 @@
  <!-- Tailwind CSS -->  
  <script src="https://cdn.tailwindcss.com"></script>  
  <!-- jsPDF for PDF export -->  
- <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>  
+ <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>  
   
  <script>  
  tailwind.config = {  
@@ -750,6 +750,7 @@
  // manifest削除  
   
  const el = id => document.getElementById(id);  
+ function escHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
  const on = (id, event, handler) => { const elem = el(id); if (elem) elem.addEventListener(event, handler); };  
   
  let alertResolve = null;  
@@ -1024,20 +1025,20 @@
  elDiv.addEventListener('keydown', e => { if (e.target === elDiv && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); loadHistory(r.id); } });  
  elDiv.innerHTML = `  
  <div class="h-24 bg-black flex items-center justify-center relative">  
- <img src="${r.thumbnail || ''}" alt="" class="max-h-full object-contain">  
+ <img src="${escHtml(r.thumbnail || '')}" alt="" class="max-h-full object-contain" loading="lazy">  
  <div class="absolute top-1 right-1 flex gap-1">  
- <button class="rename-history-btn hit-l bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-full p-2 shadow border border-slate-600" data-id="${r.id}" title="名前変更" aria-label="名前変更">  
+ <button class="rename-history-btn hit-l bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-full p-2 shadow border border-slate-600" data-id="${Number(r.id)}" title="名前変更" aria-label="名前変更">  
  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>  
  </button>  
- <button class="delete-history-btn hit-r bg-red-600 hover:bg-red-500 text-[#ffffff] rounded-full p-2 shadow-lg border border-red-400" data-id="${r.id}" title="削除" aria-label="削除">  
+ <button class="delete-history-btn hit-r bg-red-600 hover:bg-red-500 text-[#ffffff] rounded-full p-2 shadow-lg border border-red-400" data-id="${Number(r.id)}" title="削除" aria-label="削除">  
  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>  
  </button>  
  </div>  
  </div>  
  <div class="p-2">  
- <p class="text-[13px] font-bold text-white break-all leading-snug" title="${r.fileName}">${r.fileName}</p>  
+ <p class="text-[13px] font-bold text-white break-all leading-snug" title="${escHtml(r.fileName)}">${escHtml(r.fileName)}</p>  
  <p class="text-[13px] text-white">${dateStr}</p>  
- <p class="text-[13px] text-blue-400 font-medium mt-1 bg-blue-900/30 px-1 py-0.5 rounded inline-block">${r.stage}</p>  
+ <p class="text-[13px] text-blue-400 font-medium mt-1 bg-blue-900/30 px-1 py-0.5 rounded inline-block">${escHtml(r.stage)}</p>  
  </div>  
  `;  
  list.appendChild(elDiv);  
@@ -1822,8 +1823,8 @@
  item.tabIndex = 0;
  item.addEventListener('keydown', e => { if (e.target === item && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); appState.selectedTextId = t.id; updateTextPanel(); render(); } });  
  item.innerHTML = `  
- <span class="break-all">T${idx + 1}: ${t.text || '(空)'}</span>  
- <button class="del-single-text hit-expand text-white hover:text-red-400 p-1" data-id="${t.id}" aria-label="テキストを削除">  
+ <span class="break-all">T${idx + 1}: ${escHtml(t.text || '(空)')}</span>  
+ <button class="del-single-text hit-expand text-white hover:text-red-400 p-1" data-id="${Number(t.id)}" aria-label="テキストを削除">  
  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>  
  </button>  
  `;  

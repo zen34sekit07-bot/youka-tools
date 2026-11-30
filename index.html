@@ -442,6 +442,7 @@
   </div>
 
   <script>
+    function escHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
     const TOOL_DESCRIPTIONS = {
       tool1: {
         title: '01. 施工シミュレーター',
@@ -649,7 +650,7 @@
       const isNew = (now - latest.ts) < threeDaysMs;
 
       toolEl.style.color = '#171717';
-      toolEl.innerHTML = `${isNew ? '<span class="badge-new">NEW</span>' : '<span style="color:#2563eb;margin-right:4px;">最新</span>'}${latest.name}`;
+      toolEl.innerHTML = `${isNew ? '<span class="badge-new">NEW</span>' : '<span style="color:#2563eb;margin-right:4px;">最新</span>'}${escHtml(latest.name)}`;
       if (dateEl) dateEl.textContent = dateStr;
       if (msgEl && latest.message) {
         msgEl.textContent = `内容: ${latest.message.split('\n')[0].trim()}`;
@@ -668,8 +669,8 @@
         bar.addEventListener('click', () => {
           hList.innerHTML = valid.map((e) => `
             <div class="history-item">
-              <div class="history-item-top"><span class="history-item-name">${e.name}</span><span class="history-item-date">${fmt(e.ts)}</span></div>
-              <div class="history-item-msg">${e.message}</div>
+              <div class="history-item-top"><span class="history-item-name">${escHtml(e.name)}</span><span class="history-item-date">${fmt(e.ts)}</span></div>
+              <div class="history-item-msg">${escHtml(e.message)}</div>
             </div>`).join('');
           openPortalModal(hModal);
         });

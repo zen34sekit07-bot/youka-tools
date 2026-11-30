@@ -272,6 +272,8 @@
             { label: "台付き(大)", short: "台大", size: 70, key: "largeStand", type: "single", blockBg: "bg-[#92400e] text-[#ffffff] border-amber-600 font-black", color: "text-amber-500" }
         ];
 
+        function escHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
         function resetAllTiers() {
             tierStates = [{ cm: '', ken: '', shaku: '', selectedBases: {}, isOpen: true }];
             currentResultData = null;
@@ -420,19 +422,19 @@
                                 <div class="flex-1 bg-slate-950 p-2.5 rounded-2xl border border-slate-800 focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-900/40 transition-[background-color,border-color,box-shadow,transform,color]">
                                     <label class="block text-[13px] font-bold text-white mb-0.5 text-center" for="tier-${i}-cm">センチメートル</label>
                                     <div class="flex items-end justify-center gap-1">
-                                        <input type="number" id="tier-${i}-cm" data-tier="${i}" data-type="cm" placeholder="0" class="w-20 bg-transparent text-2xl outline-none text-center text-white input-cm" value="${state.cm}">
+                                        <input type="number" id="tier-${i}-cm" data-tier="${i}" data-type="cm" placeholder="0" class="w-20 bg-transparent text-2xl outline-none text-center text-white input-cm" value="${escHtml(state.cm)}">
                                         <span class="text-white text-xs font-bold pb-1">cm</span>
                                     </div>
                                 </div>
                                 <div class="flex-[1.2] bg-slate-950 p-2.5 rounded-2xl border border-slate-800 focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-900/40 transition-[background-color,border-color,box-shadow,transform,color] flex gap-1">
                                     <div class="w-1/2 flex flex-col items-center">
                                         <label class="block text-[13px] font-bold text-white mb-0.5" for="tier-${i}-ken">間(180)</label>
-                                        <input type="number" id="tier-${i}-ken" data-tier="${i}" data-type="ken" placeholder="0" class="w-full bg-transparent text-xl outline-none text-center text-white" value="${state.ken}">
+                                        <input type="number" id="tier-${i}-ken" data-tier="${i}" data-type="ken" placeholder="0" class="w-full bg-transparent text-xl outline-none text-center text-white" value="${escHtml(state.ken)}">
                                     </div>
                                     <div class="w-px bg-slate-800 my-1"></div>
                                     <div class="w-1/2 flex flex-col items-center">
                                         <label class="block text-[13px] font-bold text-white mb-0.5" for="tier-${i}-shaku">尺(30)</label>
-                                        <input type="number" id="tier-${i}-shaku" data-tier="${i}" data-type="shaku" placeholder="0" class="w-full bg-transparent text-xl outline-none text-center text-white" value="${state.shaku}">
+                                        <input type="number" id="tier-${i}-shaku" data-tier="${i}" data-type="shaku" placeholder="0" class="w-full bg-transparent text-xl outline-none text-center text-white" value="${escHtml(state.shaku)}">
                                     </div>
                                 </div>
                             </div>
@@ -481,7 +483,7 @@
             const createItemHtml = (item, isFav) => `
                 <div class="flex justify-between items-center bg-slate-800 border border-slate-700 p-2.5 rounded-xl">
                     <div class="flex-1 min-w-0 mr-2">
-                        <p class="text-sm font-bold text-white break-all leading-snug">${isFav ? '⭐ ' + item.name : item.date}</p>
+                        <p class="text-sm font-bold text-white break-all leading-snug">${isFav ? '⭐ ' + escHtml(item.name) : escHtml(item.date)}</p>
                         <p class="text-[12px] text-white font-medium">${item.tiers.length}段の構成</p>
                     </div>
                     <div class="flex gap-2">

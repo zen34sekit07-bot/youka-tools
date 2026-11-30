@@ -1395,6 +1395,7 @@
             const manifestDataUri = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
             // manifest削除
         })();        let alertModalResolve = null;  
+        function escHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
         function showAlertModal(desc, title = '完了') {  
             return new Promise(resolve => {  
                 alertModalResolve = resolve;  
@@ -3264,7 +3265,7 @@
                     row.className = "bg-[#ffffff] border-2 border-[#d9d9d7] hover:border-blue-500 px-3 py-2.5 rounded-xl transition cursor-pointer";
                     row.innerHTML = `
                         <div class="flex items-center gap-2">
-                            <span class="flex-1 min-w-0 text-base font-bold text-white break-all leading-snug">${v.name}</span>
+                            <span class="flex-1 min-w-0 text-base font-bold text-white break-all leading-snug">${escHtml(v.name)}</span>
                             <button type="button" class="detail-toggle-btn w-8 h-8 flex items-center justify-center rounded-lg text-gray-200 shrink-0" title="詳細の表示・非表示" aria-label="詳細の表示・非表示" aria-expanded="false"><svg class="detail-chevron w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg></button>
                             <button type="button" class="open-venue-btn h-10 px-3.5 flex items-center justify-center gap-1 bg-blue-600 hover:bg-blue-500 text-[#ffffff] font-bold text-sm rounded-lg shadow transition shrink-0 active:scale-95" title="この式場を読み込む">開く</button>
                         </div>
@@ -3272,7 +3273,7 @@
                             <div class="flex items-center gap-1.5 flex-wrap mb-2">
                                 ${originBadge}
                                 ${perspBadge}
-                                <span class="text-[13px] font-bold text-white">基準 ${v.measureRealMm}mm ・ ${vDateStr}</span>
+                                <span class="text-[13px] font-bold text-white">基準 ${escHtml(v.measureRealMm)}mm ・ ${vDateStr}</span>
                             </div>
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 ${!alreadyUploaded ? `<button type="button" class="up-venue-btn flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#d9d9d7] bg-[#ffffff] text-[13px] font-bold text-gray-200 transition" title="オンライン共有へアップロード"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>アップロード</button>` : ''}
@@ -4567,14 +4568,14 @@ const doOpenVenue = async () => {
                     row.className = "bg-[#ffffff] border-2 border-[#d9d9d7] hover:border-blue-500 px-3 py-2.5 rounded-xl transition cursor-pointer";
                     row.innerHTML = `
                         <div class="flex items-center gap-2">
-                            <span class="flex-1 min-w-0 text-base font-bold text-white break-all leading-snug">${r.name}</span>
+                            <span class="flex-1 min-w-0 text-base font-bold text-white break-all leading-snug">${escHtml(r.name)}</span>
                             <button type="button" class="detail-toggle-btn w-8 h-8 flex items-center justify-center rounded-lg text-gray-200 shrink-0" title="詳細の表示・非表示" aria-label="詳細の表示・非表示" aria-expanded="false"><svg class="detail-chevron w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg></button>
                             <button type="button" class="place-part-btn h-10 px-3.5 flex items-center justify-center gap-1 bg-blue-600 hover:bg-blue-500 text-[#ffffff] font-bold text-sm rounded-lg shadow transition shrink-0 active:scale-95" title="このパーツを設置する"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>設置</button>
                         </div>
                         <div class="card-details hidden mt-2 pt-2 border-t border-[#e4e4e2]">
                             <div class="flex items-center gap-1.5 flex-wrap mb-2">
                                 ${originBadge}
-                                <span class="text-[12px] font-bold px-2 py-0.5 rounded-md shrink-0 leading-snug bg-[#e4e4e2] text-white border border-[#bcbcbc] font-mono">${extLabel}</span>
+                                <span class="text-[12px] font-bold px-2 py-0.5 rounded-md shrink-0 leading-snug bg-[#e4e4e2] text-white border border-[#bcbcbc] font-mono">${escHtml(extLabel)}</span>
                                 <span class="text-[13px] font-bold text-white">${rDateStr}</span>
                             </div>
                             <div class="flex items-center gap-1.5 flex-wrap">
@@ -4650,7 +4651,7 @@ const doPlacePart = () => {
                         <div class="w-11 h-11 bg-black rounded-lg overflow-hidden border border-[#d9d9d7] flex items-center justify-center shrink-0">
                             <img src="${item.canvas.toDataURL('image/png')}" class="max-w-full max-h-full object-contain" alt="">
                         </div>
-                        <span class="text-base font-bold text-white block break-all leading-snug">${item.name}</span>
+                        <span class="text-base font-bold text-white block break-all leading-snug">${escHtml(item.name)}</span>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
                         <button class="layer-lock-btn p-2.5 rounded-lg text-base ${item.locked ? 'bg-amber-100 text-amber-700 border border-amber-400' : 'bg-[#ffffff] text-white border border-[#d9d9d7]'}" title="${item.locked ? 'ロック解除' : 'ロック'}">
@@ -5050,7 +5051,7 @@ const doPlacePart = () => {
                 const dtStr = `${dt.getFullYear()}/${String(dt.getMonth()+1).padStart(2,'0')}/${String(dt.getDate()).padStart(2,'0')} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
                 row.innerHTML = `
                         <div class="flex items-center gap-2">
-                            <span class="flex-1 min-w-0 text-base font-bold text-white break-all leading-snug">${p.name}</span>
+                            <span class="flex-1 min-w-0 text-base font-bold text-white break-all leading-snug">${escHtml(p.name)}</span>
                             <button type="button" class="detail-toggle-btn w-8 h-8 flex items-center justify-center rounded-lg text-gray-200 shrink-0" title="詳細の表示・非表示" aria-label="詳細の表示・非表示" aria-expanded="false"><svg class="detail-chevron w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg></button>
                             <button type="button" class="open-proj-btn h-10 px-3.5 flex items-center justify-center gap-1 bg-blue-600 hover:bg-blue-500 text-[#ffffff] font-bold text-sm rounded-lg shadow transition shrink-0 active:scale-95">開く</button>
                         </div>
@@ -6434,7 +6435,7 @@ const doPlacePart = () => {
                 row.className = "bg-[#ffffff] border-2 border-[#d9d9d7] hover:border-blue-500 px-3 py-2.5 rounded-xl transition";
                 row.innerHTML = `
                     <div class="flex items-center gap-2">
-                        <span class="flex-1 min-w-0 text-base font-bold text-white break-all leading-snug">${v.name}</span>
+                        <span class="flex-1 min-w-0 text-base font-bold text-white break-all leading-snug">${escHtml(v.name)}</span>
                         <button type="button" class="detail-toggle-btn w-8 h-8 flex items-center justify-center rounded-lg text-gray-200 shrink-0" title="詳細の表示・非表示" aria-label="詳細の表示・非表示" aria-expanded="false"><svg class="detail-chevron w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg></button>
                         ${dlBtnHtml}
                     </div>
@@ -6443,7 +6444,7 @@ const doPlacePart = () => {
                             <span class="text-[12px] font-bold px-2 py-0.5 rounded-md shrink-0 leading-snug bg-blue-600 text-[#ffffff]">共有</span>
                             ${mineBadge}
                             ${perspBadge}
-                            <span class="text-[13px] font-bold text-white">基準 ${v.measureRealMm}mm ・ ${vDateStr}</span>
+                            <span class="text-[13px] font-bold text-white">基準 ${escHtml(v.measureRealMm)}mm ・ ${vDateStr}</span>
                         </div>
                         ${canDelete ? `<div class="flex items-center gap-1.5 flex-wrap"><button type="button" class="del-shared-venue-btn flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 text-[13px] font-bold text-red-500 transition" title="自分がUPした式場をオンライン共有から削除"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>削除</button></div>` : ''}
                     </div>
@@ -6586,7 +6587,7 @@ const doPlacePart = () => {
                     <div class="w-12 h-12 bg-black rounded-lg overflow-hidden border border-[#d9d9d7] flex items-center justify-center shrink-0">
                         <img src="${item.canvas.toDataURL('image/png')}" class="max-w-full max-h-full object-contain" alt="">
                     </div>
-                    <span class="flex-1 text-base font-bold text-white break-all leading-snug">${item.name}</span>
+                    <span class="flex-1 text-base font-bold text-white break-all leading-snug">${escHtml(item.name)}</span>
                     <button type="button" class="picker-up-btn bg-blue-600 hover:bg-blue-500 text-[#ffffff] font-bold px-3.5 py-2.5 rounded-lg text-sm shadow transition active:scale-95 shrink-0">⬆ アップロード</button>
                 `;
                 row.querySelector('.picker-up-btn').onclick = async () => {
@@ -6638,7 +6639,7 @@ const doPlacePart = () => {
                 row.className = "bg-[#ffffff] border-2 border-[#d9d9d7] hover:border-blue-500 px-3 py-2.5 rounded-xl transition";
                 row.innerHTML = `
                     <div class="flex items-center gap-2">
-                        <span class="flex-1 min-w-0 text-base font-bold text-white break-all leading-snug">${p.name}</span>
+                        <span class="flex-1 min-w-0 text-base font-bold text-white break-all leading-snug">${escHtml(p.name)}</span>
                         <button type="button" class="detail-toggle-btn w-8 h-8 flex items-center justify-center rounded-lg text-gray-200 shrink-0" title="詳細の表示・非表示" aria-label="詳細の表示・非表示" aria-expanded="false"><svg class="detail-chevron w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg></button>
                         ${dlBtnHtml}
                     </div>
@@ -6646,7 +6647,7 @@ const doPlacePart = () => {
                         <div class="flex items-center gap-1.5 flex-wrap ${canDelete ? 'mb-2' : ''}">
                             <span class="text-[12px] font-bold px-2 py-0.5 rounded-md shrink-0 leading-snug bg-blue-600 text-[#ffffff]">共有</span>
                             ${mineBadge}
-                            <span class="text-[12px] font-bold px-2 py-0.5 rounded-md shrink-0 leading-snug bg-[#e4e4e2] text-white border border-[#bcbcbc] font-mono">${p.ext || 'PNG'}</span>
+                            <span class="text-[12px] font-bold px-2 py-0.5 rounded-md shrink-0 leading-snug bg-[#e4e4e2] text-white border border-[#bcbcbc] font-mono">${escHtml(p.ext || 'PNG')}</span>
                             <span class="text-[13px] font-bold text-white">${pDateStr}</span>
                         </div>
                         ${canDelete ? `<div class="flex items-center gap-1.5 flex-wrap"><button type="button" class="del-shared-part-btn flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 text-[13px] font-bold text-red-500 transition" title="自分がUPしたパーツをオンライン共有から削除"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>削除</button></div>` : ''}

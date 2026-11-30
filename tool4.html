@@ -843,6 +843,7 @@
  const bindClick = (id, handler) => { const el = document.getElementById(id); if (el) el.addEventListener('click', handler); };
  const bindInput = (id, handler) => { const el = document.getElementById(id); if (el) el.addEventListener('input', handler); };
  const bindChange = (id, handler) => { const el = document.getElementById(id); if (el) el.addEventListener('change', handler); };
+ function escHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 
  let alertModalResolve = null;
  let focusAfterAlertEl = null;
@@ -1062,9 +1063,9 @@ function renderHistoryList() {
      const createItem = (r) => `
        <div class='flex items-center justify-between bg-slate-800 border border-slate-700 p-2 rounded-xl'>
          <div class='flex items-center gap-2 flex-1 min-w-0'>
-           <img src='${r.thumbnail}' alt='${(r.name || r.img1Name || '').replace(/'/g, '')}' class='w-11 h-11 rounded-lg object-cover bg-black shrink-0'>
+           <img src='${escHtml(r.thumbnail)}' alt='${escHtml(r.name || r.img1Name || '')}' class='w-11 h-11 rounded-lg object-cover bg-black shrink-0'>
            <div class='min-w-0 flex-1'>
-             <p class='text-[13px] font-bold text-white break-all leading-snug'>${r.name || r.img1Name}</p>
+             <p class='text-[13px] font-bold text-white break-all leading-snug'>${escHtml(r.name || r.img1Name || '')}</p>
              <p class='text-[12px] text-white'>${new Date(r.timestamp).toLocaleDateString('ja-JP')} ${new Date(r.timestamp).toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'})}</p>
            </div>
          </div>
@@ -1730,7 +1731,7 @@ function renderHistoryList() {
    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectItem(); }
  });
  item.innerHTML = `
- <span class="break-all">T${idx + 1}: ${t.text || '(空)'}</span>
+ <span class="break-all">T${idx + 1}: ${escHtml(t.text || '(空)')}</span>
  <button class="del-single-text text-white hover:text-red-400 p-1" data-id="${t.id}" aria-label="このテキストを削除">
  <svg class="w-3.5 h-3.5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
  </button>

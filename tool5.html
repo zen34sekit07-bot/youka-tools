@@ -1082,6 +1082,9 @@
             COMPANIES: 'flower_calc_synced_companies'
         };
 
+        function escHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+        function escJsArg(s){var t=String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'\\"').replace(/\r/g,'\\r').replace(/\n/g,'\\n');return escHtml(t);}
+
         function initApp() {
             state.currentBranch = localStorage.getItem(STORAGE_KEYS.BRANCH) || 'all';
             document.getElementById('branch-select').value = state.currentBranch;
@@ -1308,8 +1311,8 @@
                 list.innerHTML = comps.slice(0, 30).map(c => {
                     const cName = c.name.replace(/様+$/, '') + ' 様';
                     return `
-                    <div class="p-2.5 rounded-lg text-[13px] cursor-pointer bg-slate-900 hover:bg-slate-850 text-slate-200 transition select-none" tabindex="0" role="button" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="selectCompany('${c.id}')">
-                        <span class="break-all block">${cName}</span>
+                    <div class="p-2.5 rounded-lg text-[13px] cursor-pointer bg-slate-900 hover:bg-slate-850 text-slate-200 transition select-none" tabindex="0" role="button" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="selectCompany('${escJsArg(c.id)}')">
+                        <span class="break-all block">${escHtml(cName)}</span>
                     </div>`;
                 }).join('');
             }
@@ -1390,12 +1393,12 @@
                 const isSel = state.activeFilter.company === c.id;
                 const cName = c.name.replace(/様+$/, '') + ' 様';
                 return `
-                    <div class="flex items-center justify-between p-2 rounded-lg text-[12px] cursor-pointer transition select-none ${isSel ? 'bg-indigo-950 text-white font-bold border border-indigo-500/50' : 'bg-slate-900 hover:bg-slate-850 text-slate-200'}" tabindex="0" role="button" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="selectCompany('${c.id}');">
+                    <div class="flex items-center justify-between p-2 rounded-lg text-[12px] cursor-pointer transition select-none ${isSel ? 'bg-indigo-950 text-white font-bold border border-indigo-500/50' : 'bg-slate-900 hover:bg-slate-850 text-slate-200'}" tabindex="0" role="button" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="selectCompany('${escJsArg(c.id)}');">
                         <div class="flex items-center gap-1.5 min-w-0 pr-1">
-                            <button type="button" onclick="toggleCompanyFav('${c.id}', event)" class="text-sm shrink-0 ${isFav ? 'text-amber-600' : 'text-slate-600 hover:text-white'}" title="お気に入り登録/解除">
+                            <button type="button" onclick="toggleCompanyFav('${escJsArg(c.id)}', event)" class="text-sm shrink-0 ${isFav ? 'text-amber-600' : 'text-slate-600 hover:text-white'}" title="お気に入り登録/解除">
                                 ${isFav ? '★' : '☆'}
                             </button>
-                            <span class="break-all">${cName}</span>
+                            <span class="break-all">${escHtml(cName)}</span>
                         </div>
                         ${isSel ? '<span class="text-[13px] text-cyan-400 font-bold shrink-0">選択中</span>' : ''}
                     </div>
@@ -1461,9 +1464,9 @@
                 const isSel = state.activeFilter.company === c.id;
                 const cName = c.name.replace(/様+$/, '') + ' 様';
                 return `
-                    <div class="flex items-center justify-between p-3 rounded-2xl border cursor-pointer transition select-none ${isSel ? 'bg-indigo-950/70 border-indigo-500 text-white' : 'bg-slate-950 border-slate-800 text-slate-200 hover:border-slate-700'}" tabindex="0" role="button" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="selectCompany('${c.id}'); closeModal('company-search-modal');">
+                    <div class="flex items-center justify-between p-3 rounded-2xl border cursor-pointer transition select-none ${isSel ? 'bg-indigo-950/70 border-indigo-500 text-white' : 'bg-slate-950 border-slate-800 text-slate-200 hover:border-slate-700'}" tabindex="0" role="button" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="selectCompany('${escJsArg(c.id)}'); closeModal('company-search-modal');">
                         <div class="flex items-center gap-2 min-w-0 pr-2">
-                            <span class="text-xs font-black break-all">${cName}</span>
+                            <span class="text-xs font-black break-all">${escHtml(cName)}</span>
                             ${isSel ? '<span class="text-[13px] bg-indigo-500 text-[#ffffff] font-black px-1.5 py-0.2 rounded shrink-0">選択中</span>' : ''}
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
@@ -1588,7 +1591,7 @@
 
         function renderMaterialCodeBadgeHtml(text) {
             if (!text) return '';
-            let res = text.replace(/ザンデリアーナ/g, 'サンデリアーナ')
+            let res = escHtml(text).replace(/ザンデリアーナ/g, 'サンデリアーナ')
                 .replace(/(ハラン|アレカヤシ|モンステラ|リリオペ|丸葉ルスカス|ゴッドセフィア|ゴッドセフィアナ|青ドラセナ|レザーファン|アイビー|グリーン|サンデリアーナ|ユーカリ)\s*(?:\([Gg]\)|[Gg])(?=\s|\d|本|、|,|$)/g, '$1');
 
             res = res.replace(/ムーンダスト\(淡\)/g, 'ムーンダスト<span class="inline-block mx-0.5 px-1.5 py-0.2 rounded text-[13px] font-extrabold shadow-sm" style="background:#8b5cf6; color:#ffffff;">淡</span>');
@@ -1938,7 +1941,7 @@
                             <div class="flex items-center gap-2">
                                 <button type="button" onclick="toggleCardAccordion('exp-${fIdx}')" class="flex-1 min-w-0 text-left active:opacity-70 transition">
                                     <h4 class="text-sm font-black text-white break-all flex items-center min-w-0">
-                                        <span class="break-all">${displayFlowerName(item.name)}</span>
+                                        <span class="break-all">${escHtml(displayFlowerName(item.name))}</span>
                                         ${colorBadge}
                                     </h4>
                                 </button>
@@ -1950,9 +1953,9 @@
                                 <button type="button" onclick="toggleCardAccordion('exp-${fIdx}')" class="text-white font-black shrink-0 px-1 text-lg active:opacity-70 transition">▼</button>
                             </div>
                             <button type="button" onclick="toggleCardAccordion('exp-${fIdx}')" class="w-full flex items-center gap-2 mt-1.5 text-left active:opacity-70 transition">
-                                ${item.code ? `<span class="text-[12px] font-mono font-bold text-slate-200 bg-slate-800 border border-slate-600 px-1.5 py-0.5 rounded shrink-0">${item.code}</span>` : ''}
-                                <span class="font-black text-white text-[13px] tnum">¥${priceEx} <span class="text-[12px] text-white font-normal">(込 ¥${priceIn})</span></span>
-                                <span class="text-[12px] text-white font-bold font-mono ml-auto shrink-0">${item.height || ''}</span>
+                                ${item.code ? `<span class="text-[12px] font-mono font-bold text-slate-200 bg-slate-800 border border-slate-600 px-1.5 py-0.5 rounded shrink-0">${escHtml(item.code)}</span>` : ''}
+                                <span class="font-black text-white text-[13px] tnum">¥${escHtml(priceEx)} <span class="text-[12px] text-white font-normal">(込 ¥${priceIn})</span></span>
+                                <span class="text-[12px] text-white font-bold font-mono ml-auto shrink-0">${escHtml(item.height || '')}</span>
                             </button>
                         </div>
 
@@ -2009,7 +2012,7 @@
 
             document.getElementById('modal-flower-code').textContent = item.code;
             const mColors = detectFlowerColors(item);
-            document.getElementById('modal-flower-name').innerHTML = `${displayFlowerName(item.name)} ${renderColorChipsHtml(mColors)}`;
+            document.getElementById('modal-flower-name').innerHTML = `${escHtml(displayFlowerName(item.name))} ${renderColorChipsHtml(mColors)}`;
             const priceIn = Math.round(item.price * 1.10).toLocaleString();
             document.getElementById('modal-flower-price').textContent = `¥${item.price.toLocaleString()} (税込 ¥${priceIn})`;
             document.getElementById('modal-flower-height').textContent = item.height || '標準規格';
@@ -2034,8 +2037,8 @@
                 if (ptEntries.length > 0) {
                     ptsContainer.innerHTML = ptEntries.map(([name, count]) => `
                         <div class="flex justify-between items-center text-xs font-bold text-slate-200 bg-slate-900/80 px-2.5 py-1 rounded-lg border border-slate-800">
-                            <span>${name}</span>
-                            <span class="text-cyan-400 font-mono text-sm">${count} 本</span>
+                            <span>${escHtml(name)}</span>
+                            <span class="text-cyan-400 font-mono text-sm">${escHtml(count)} 本</span>
                         </div>
                     `).join('');
                 } else {
@@ -2161,17 +2164,17 @@
                 const colors = detectFlowerColors(f);
                 const colorBadge = renderColorChipsHtml(colors);
                 return `
-                    <li class="flex items-center justify-between bg-slate-950 border border-slate-800 p-2.5 rounded-xl cursor-pointer hover:border-indigo-500/50" tabindex="0" role="button" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="openFlowerDetail('${f.id}')">
+                    <li class="flex items-center justify-between bg-slate-950 border border-slate-800 p-2.5 rounded-xl cursor-pointer hover:border-indigo-500/50" tabindex="0" role="button" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="openFlowerDetail('${escJsArg(f.id)}')">
                         <div class="flex-1 min-w-0 pr-2">
-                            <span class="text-[12px] font-mono font-bold text-cyan-400">${f.code}</span>
+                            <span class="text-[12px] font-mono font-bold text-cyan-400">${escHtml(f.code)}</span>
                             <div class="flex items-center gap-1">
-                                <span class="text-xs font-bold text-white break-all">${displayFlowerName(f.name)}</span>
+                                <span class="text-xs font-bold text-white break-all">${escHtml(displayFlowerName(f.name))}</span>
                                 ${colorBadge}
                             </div>
                         </div>
                         <div class="text-right flex items-center gap-2 shrink-0">
-                            <span class="text-xs font-mono font-bold text-amber-700 tnum">¥${f.price.toLocaleString()}</span>
-                            <button onclick="event.stopPropagation(); toggleFavorite('${f.id}')" class="text-amber-600 p-1" aria-label="お気に入り解除">★</button>
+                            <span class="text-xs font-mono font-bold text-amber-700 tnum">¥${escHtml(f.price.toLocaleString())}</span>
+                            <button onclick="event.stopPropagation(); toggleFavorite('${escJsArg(f.id)}')" class="text-amber-600 p-1" aria-label="お気に入り解除">★</button>
                         </div>
                     </li>
                 `;
@@ -2232,8 +2235,8 @@
                 return `
                     <li class="bg-slate-950/90 border border-slate-800 hover:border-amber-500/50 p-1.5 rounded-lg flex items-center justify-between gap-1 transition cursor-pointer select-none active:scale-[0.98]" tabindex="0" role="button" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="loadFavoriteProjectItem(${idx})">
                         <div class="flex-1 min-w-0 pr-1">
-                            <span class="text-[12px] font-bold text-white block break-all">${p.title}</span>
-                            <span class="text-[13px] text-white font-mono block truncate">${p.date} (${totalStands}基)</span>
+                            <span class="text-[12px] font-bold text-white block break-all">${escHtml(p.title)}</span>
+                            <span class="text-[13px] text-white font-mono block truncate">${escHtml(p.date)} (${totalStands}基)</span>
                         </div>
                         <button type="button" onclick="event.stopPropagation(); deleteFavoriteProjectItem(${idx})" class="p-1 text-white hover:text-rose-600 shrink-0 text-xs font-bold">✕</button>
                     </li>
@@ -2282,8 +2285,8 @@
                 return `
                     <li class="bg-slate-950/90 border border-slate-800 hover:border-cyan-500/50 p-1.5 rounded-lg flex items-center justify-between gap-1 transition cursor-pointer select-none active:scale-[0.98]" tabindex="0" role="button" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="loadHistoryItem(${idx})">
                         <div class="flex-1 min-w-0 pr-1">
-                            <span class="text-[12px] font-bold text-white block break-all">${h.title || '無題の施工'}</span>
-                            <span class="text-[13px] text-white font-mono block truncate">${h.date} (${totalStands}基)</span>
+                            <span class="text-[12px] font-bold text-white block break-all">${escHtml(h.title || '無題の施工')}</span>
+                            <span class="text-[13px] text-white font-mono block truncate">${escHtml(h.date)} (${totalStands}基)</span>
                         </div>
                         <button type="button" onclick="event.stopPropagation(); deleteHistoryItem(${idx})" class="p-1 text-white hover:text-rose-600 shrink-0 text-xs font-bold">✕</button>
                     </li>
@@ -2537,9 +2540,9 @@
                     <div id="cart-item-${idx}" class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
                         <div class="flex justify-between items-start gap-2">
                             <div class="flex-1 min-w-0">
-                                <span class="text-[12px] font-mono font-bold text-slate-300">${flower.code}</span>
+                                <span class="text-[12px] font-mono font-bold text-slate-300">${escHtml(flower.code)}</span>
                                 <h4 class="text-xs sm:text-sm font-extrabold text-white break-all flex items-center">
-                                    <span>${displayFlowerName(flower.name)}</span>
+                                    <span>${escHtml(displayFlowerName(flower.name))}</span>
                                     ${colorBadge}
                                 </h4>
                             </div>
@@ -2558,12 +2561,12 @@
                                     <span>${cartItem.showDetail ? '▲ 内訳を閉じる' : '▼ 内訳を見る（金額・花材・ポイント）'}</span>
                                 </button>
                             </div>
-                            <span class="text-white font-bold font-mono">${flower.height || ''}</span>
+                            <span class="text-white font-bold font-mono">${escHtml(flower.height || '')}</span>
                         </div>
 
                         <div class="${cartItem.showDetail ? '' : 'hidden'} bg-slate-900/90 border border-slate-800 rounded-lg p-2 text-[13px] text-slate-300">
                             <span class="text-[12px] font-bold text-amber-600 block mb-0.5">💴 金額:</span>
-                            <span class="font-mono">¥${flower.price.toLocaleString()} × ${cartItem.qty}基 = <span class="font-black text-white">¥${subTotalEx.toLocaleString()}</span></span>
+                            <span class="font-mono">¥${escHtml(flower.price.toLocaleString())} × ${cartItem.qty}基 = <span class="font-black text-white">¥${subTotalEx.toLocaleString()}</span></span>
                         </div>
                         <div class="${cartItem.showDetail ? '' : 'hidden'} bg-slate-900/90 border border-slate-800 rounded-lg p-2 text-[13px] text-slate-300 leading-relaxed">
                             <span class="text-[12px] font-bold text-emerald-400 block mb-0.5">🌿 花材内訳:</span>
@@ -2647,7 +2650,7 @@
             if (matSummaryGrid) {
                 if (matKeys.length > 0) {
                     matSummaryGrid.innerHTML = matKeys.map(mName => `
-                        <div class="bg-slate-950 border border-slate-800 px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 shadow-inner" title="${mName}">
+                        <div class="bg-slate-950 border border-slate-800 px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 shadow-inner" title="${escHtml(mName)}">
                             <span class="text-[13px] font-extrabold text-slate-200 pr-1 flex items-center min-w-0 overflow-hidden [&>span]:shrink-0">${renderMaterialCodeBadgeHtml(formatDisplayName(mName))}</span>
                             <span class="text-base font-black text-cyan-300 font-mono shrink-0">${materialsSummary[mName]} <span class="text-[12px] text-white">本</span></span>
                         </div>
@@ -2771,7 +2774,7 @@
                     return `
                         <div class="cap-card flex justify-between items-center py-3 px-3 bg-slate-950 border-b border-slate-800/80">
                             <div class="min-w-0 pr-2">
-                                <span class="font-black text-white flex items-center text-base break-all">[${flower.code}] ${flower.name} ${colorBadge}</span>
+                                <span class="font-black text-white flex items-center text-base break-all">[${escHtml(flower.code)}] ${escHtml(flower.name)} ${colorBadge}</span>
                                 <span class="text-xs cap-text-sub text-white font-mono mt-0.5 block">¥${flower.price.toLocaleString()} × ${c.qty}基</span>
                             </div>
                             <span class="font-mono font-black text-2xl text-cyan-300 shrink-0">${c.qty} <span class="text-xs text-white font-normal">基</span></span>
@@ -2804,7 +2807,7 @@
 
                 // スマホ実寸・極太文字の伝票レイアウト
                 const matRows = matEntries.map(([name, count]) => `
-                    <div class="cap-card py-2.5 px-3 flex items-center justify-between bg-slate-950 border-b border-slate-800/80" title="${name}">
+                    <div class="cap-card py-2.5 px-3 flex items-center justify-between bg-slate-950 border-b border-slate-800/80" title="${escHtml(name)}">
                         <span class="font-black text-white break-all pr-2 flex items-center text-[15px]">${renderMaterialCodeBadgeHtml(formatDisplayName(name))}</span>
                         <span class="font-mono font-black text-cyan-300 text-xl text-right shrink-0 tracking-tight">${count} <span class="text-xs text-white font-normal">本</span></span>
                     </div>
@@ -3618,7 +3621,7 @@
                 if (compSel) {
                     const comps = getAllCompanies(false);
                     compSel.innerHTML = '<option value="all">ユー花園 公式</option>' + 
-                        comps.map(c => `<option value="${c.id}">${c.name.replace(/様+$/, '')} 様</option>`).join('');
+                        comps.map(c => `<option value="${escHtml(c.id)}">${escHtml(c.name.replace(/様+$/, ''))} 様</option>`).join('');
                 }
                 renderRegisterFormLists();
                 syncRegNameField();
@@ -3673,7 +3676,7 @@
                 if (compSel) {
                     const comps = getAllCompanies(false);
                     compSel.innerHTML = '<option value="all">ユー花園 公式</option>' +
-                        comps.map(c => `<option value="${c.id}">${c.name.replace(/様+$/, '')} 様</option>`).join('');
+                        comps.map(c => `<option value="${escHtml(c.id)}">${escHtml(c.name.replace(/様+$/, ''))} 様</option>`).join('');
                     compSel.value = targetId;
                 }
 
@@ -4135,15 +4138,15 @@
                     <div class="bg-slate-950 border border-slate-800 p-2.5 rounded-xl flex items-center justify-between gap-2">
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center gap-1.5">
-                                <span class="text-[12px] font-mono text-cyan-400 font-bold bg-cyan-950 px-1.5 py-0.2 rounded">${f.code}</span>
+                                <span class="text-[12px] font-mono text-cyan-400 font-bold bg-cyan-950 px-1.5 py-0.2 rounded">${escHtml(f.code)}</span>
                                 <span class="text-xs font-bold text-white break-all flex items-center">
-                                    <span>${displayFlowerName(f.name)}</span>
+                                    <span>${escHtml(displayFlowerName(f.name))}</span>
                                     ${renderColorChipsHtml(detectFlowerColors(f))}
                                 </span>
                             </div>
-                            <span class="text-[12px] text-amber-700 font-mono">¥${f.price.toLocaleString()}</span>
+                            <span class="text-[12px] text-amber-700 font-mono">¥${escHtml(f.price.toLocaleString())}</span>
                         </div>
-                        <button type="button" onclick="deleteLocalFlower('${f.id}')" class="px-2.5 py-1 bg-[#450a0a] hover:bg-[#5c0f0f] border border-[#ef4444] text-[#fca5a5] font-bold text-[12px] rounded-lg active:scale-95 transition">削除</button>
+                        <button type="button" onclick="deleteLocalFlower('${escJsArg(f.id)}')" class="px-2.5 py-1 bg-[#450a0a] hover:bg-[#5c0f0f] border border-[#ef4444] text-[#fca5a5] font-bold text-[12px] rounded-lg active:scale-95 transition">削除</button>
                     </div>
                 `).join('');
             }
@@ -4155,11 +4158,11 @@
                 coContainer.innerHTML = localComps.map(c => `
                     <div class="bg-slate-950 border border-slate-800 p-3 rounded-xl space-y-2">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs font-black text-amber-700 break-all">${c.name.replace(/様+$/, '')} 様</span>
-                            <button type="button" onclick="deleteLocalCompany('${c.id}')" class="px-2 py-0.5 bg-[#450a0a] hover:bg-[#5c0f0f] border border-[#ef4444] text-[#fca5a5] font-bold text-[12px] rounded-lg active:scale-95 transition">削除</button>
+                            <span class="text-xs font-black text-amber-700 break-all">${escHtml(c.name.replace(/様+$/, ''))} 様</span>
+                            <button type="button" onclick="deleteLocalCompany('${escJsArg(c.id)}')" class="px-2 py-0.5 bg-[#450a0a] hover:bg-[#5c0f0f] border border-[#ef4444] text-[#fca5a5] font-bold text-[12px] rounded-lg active:scale-95 transition">削除</button>
                         </div>
                         <div class="border-t border-slate-850 pt-2">
-                            <button type="button" onclick="exportCompanyPackageJson('${c.id}')" class="w-full py-1.5 bg-indigo-950 hover:bg-indigo-900 border border-indigo-500/60 text-white text-[12px] font-black rounded-lg active:scale-95 transition flex items-center justify-center gap-1">
+                            <button type="button" onclick="exportCompanyPackageJson('${escJsArg(c.id)}')" class="w-full py-1.5 bg-indigo-950 hover:bg-indigo-900 border border-indigo-500/60 text-white text-[12px] font-black rounded-lg active:scale-95 transition flex items-center justify-center gap-1">
                                 <span>📦 この葬儀社と供花を一括JSON書出</span>
                             </button>
                             <p class="text-[13px] text-white mt-1 leading-normal text-center">
