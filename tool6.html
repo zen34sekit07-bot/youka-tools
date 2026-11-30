@@ -14,7 +14,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
 <head>
     <link rel="manifest" href="manifest.json">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>花材提案ツール v2.0.0</title>
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -91,7 +91,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
             color: #3d3d3d;
             font-size: 15px;
             font-weight: 600;
-            transition: all 0.15s ease;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
             text-align: center;
         }
         .step-chip:active {
@@ -125,6 +125,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
         .slide-up {
             transform: translateY(100%);
             transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
         }
         .slide-up.active {
             transform: translateY(0);
@@ -215,6 +216,42 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
         .btn-similar-back:active {
             transform: scale(0.96);
         }
+        /* ===== アクセシビリティ監査対応（2026-11-30） ===== */
+        /* 小さいボタンのヒット領域を40px以上に広げる（見た目は不変） */
+        .hit-expand {
+            position: relative;
+        }
+        .hit-expand::after {
+            content: "";
+            position: absolute;
+            inset: -8px;
+        }
+        /* 一覧を ul/li 化した際の体裁維持 */
+        ul#dict-list, ul#history-list, ul#picker-list {
+            list-style: none;
+        }
+        ul#dict-list, ul#history-list {
+            padding-left: 0;
+        }
+        /* 発注テキスト欄のフォーカス表示（outline-none の代替） */
+        #order-text-preview:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.3);
+        }
+        /* 金額表示の桁揃え */
+        .font-mono, #res-flower-groups, #res-actual-cost, #res-budget, #res-actual-rate, #res-target-cost {
+            font-variant-numeric: tabular-nums;
+        }
+        /* 動きを減らす設定ではシートのスライドや回転を止める */
+        @media (prefers-reduced-motion: reduce) {
+            .slide-up, .step-chip {
+                transition: none;
+            }
+            .fa-spin {
+                animation: none;
+            }
+        }
         ::-webkit-scrollbar {
             display: none;
         }
@@ -238,7 +275,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
         </h1>
         <button onclick="syncFlowersDB()" class="text-xs bg-sky-600 hover:bg-sky-500 text-[#ffffff] font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 border border-sky-400 shadow active:scale-95 transition shrink-0">
             <i class="fa-solid fa-cloud-arrow-down text-xs" id="sync-icon"></i>
-            <span id="db-status-text">最新花材取得</span>
+            <span id="db-status-text" role="status">最新花材取得</span>
         </button>
     </header>
 
@@ -251,11 +288,11 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
             <div class="card-solid p-3 space-y-2.5">
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="block text-slate-300 text-xs font-bold mb-1">販売予算 (円)</label>
+                        <label class="block text-slate-300 text-xs font-bold mb-1" for="input-budget">販売予算 (円)</label>
                         <input type="number" id="input-budget" value="5000" step="500" inputmode="numeric" class="card-input w-full py-2 px-2 text-xl font-bold text-center tracking-wider text-sky-700">
                     </div>
                     <div>
-                        <label class="block text-slate-300 text-xs font-bold mb-1">目標原価率 (%)</label>
+                        <label class="block text-slate-300 text-xs font-bold mb-1" for="input-cost-rate">目標原価率 (%)</label>
                         <select id="input-cost-rate" class="card-input w-full py-2.5 px-1 text-xs font-bold text-center">
                             <option value="0.20">20% (利益重視)</option>
                             <option value="0.25">25% (標準高め)</option>
@@ -268,20 +305,20 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
 
                 <!-- スイッチ設定エリア -->
                 <div class="grid grid-cols-2 gap-2">
-                    <div class="flex justify-between items-center bg-slate-900/90 px-2.5 py-2 rounded-lg border border-slate-700">
+                    <label class="flex justify-between items-center bg-slate-900/90 px-2.5 py-2 rounded-lg border border-slate-700 cursor-pointer">
                         <div>
                             <p class="font-bold text-white text-xs">おまかせ枠数</p>
                             <p class="text-[12px] text-white">予算から自動配分</p>
                         </div>
                         <input type="checkbox" id="toggle-auto-count" class="w-4 h-4 accent-sky-500 cursor-pointer"/>
-                    </div>
-                    <div class="flex justify-between items-center bg-slate-900/90 px-2.5 py-2 rounded-lg border border-slate-700">
+                    </label>
+                    <label class="flex justify-between items-center bg-slate-900/90 px-2.5 py-2 rounded-lg border border-slate-700 cursor-pointer">
                         <div>
                             <p class="font-bold text-white text-xs">原価リミット</p>
                             <p class="text-[12px] text-white">予算超過を自動削減</p>
                         </div>
                         <input type="checkbox" id="toggle-strict-cost" class="w-4 h-4 accent-sky-500 cursor-pointer" checked/>
-                    </div>
+                    </label>
                 </div>
 
                 <!-- 手動枠数設定（日本語化） -->
@@ -292,9 +329,9 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
                             <span class="text-[13px] text-white block -mt-0.5">メインの花</span>
                         </div>
                         <div class="flex items-center gap-1">
-                            <button onclick="updateCount('main', -1)" class="btn-qty !w-6 !h-6 text-xs"><i class="fa-solid fa-minus"></i></button>
+                            <button onclick="updateCount('main', -1)" class="btn-qty !w-6 !h-6 text-xs hit-expand" aria-label="主役の枠数を減らす"><i class="fa-solid fa-minus"></i></button>
                             <span id="count-main" class="w-5 text-center font-bold text-sm text-white">2</span>
-                            <button onclick="updateCount('main', 1)" class="btn-qty !w-6 !h-6 text-xs"><i class="fa-solid fa-plus"></i></button>
+                            <button onclick="updateCount('main', 1)" class="btn-qty !w-6 !h-6 text-xs hit-expand" aria-label="主役の枠数を増やす"><i class="fa-solid fa-plus"></i></button>
                         </div>
                     </div>
                     <div class="flex justify-between items-center bg-slate-900/90 px-2.5 py-1.5 rounded-lg border border-slate-700">
@@ -303,9 +340,9 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
                             <span class="text-[13px] text-white block -mt-0.5">サブの花</span>
                         </div>
                         <div class="flex items-center gap-1">
-                            <button onclick="updateCount('sub', -1)" class="btn-qty !w-6 !h-6 text-xs"><i class="fa-solid fa-minus"></i></button>
+                            <button onclick="updateCount('sub', -1)" class="btn-qty !w-6 !h-6 text-xs hit-expand" aria-label="脇役の枠数を減らす"><i class="fa-solid fa-minus"></i></button>
                             <span id="count-sub" class="w-5 text-center font-bold text-sm text-white">2</span>
-                            <button onclick="updateCount('sub', 1)" class="btn-qty !w-6 !h-6 text-xs"><i class="fa-solid fa-plus"></i></button>
+                            <button onclick="updateCount('sub', 1)" class="btn-qty !w-6 !h-6 text-xs hit-expand" aria-label="脇役の枠数を増やす"><i class="fa-solid fa-plus"></i></button>
                         </div>
                     </div>
                     <div class="flex justify-between items-center bg-slate-900/90 px-2.5 py-1.5 rounded-lg border border-slate-700">
@@ -314,9 +351,9 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
                             <span class="text-[13px] text-white block -mt-0.5">フィラー・小輪</span>
                         </div>
                         <div class="flex items-center gap-1">
-                            <button onclick="updateCount('filler', -1)" class="btn-qty !w-6 !h-6 text-xs"><i class="fa-solid fa-minus"></i></button>
+                            <button onclick="updateCount('filler', -1)" class="btn-qty !w-6 !h-6 text-xs hit-expand" aria-label="小花の枠数を減らす"><i class="fa-solid fa-minus"></i></button>
                             <span id="count-filler" class="w-5 text-center font-bold text-sm text-white">1</span>
-                            <button onclick="updateCount('filler', 1)" class="btn-qty !w-6 !h-6 text-xs"><i class="fa-solid fa-plus"></i></button>
+                            <button onclick="updateCount('filler', 1)" class="btn-qty !w-6 !h-6 text-xs hit-expand" aria-label="小花の枠数を増やす"><i class="fa-solid fa-plus"></i></button>
                         </div>
                     </div>
                     <div class="flex justify-between items-center bg-slate-900/90 px-2.5 py-1.5 rounded-lg border border-slate-700">
@@ -325,9 +362,9 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
                             <span class="text-[13px] text-white block -mt-0.5">グリーン・枝</span>
                         </div>
                         <div class="flex items-center gap-1">
-                            <button onclick="updateCount('green', -1)" class="btn-qty !w-6 !h-6 text-xs"><i class="fa-solid fa-minus"></i></button>
+                            <button onclick="updateCount('green', -1)" class="btn-qty !w-6 !h-6 text-xs hit-expand" aria-label="葉ものの枠数を減らす"><i class="fa-solid fa-minus"></i></button>
                             <span id="count-green" class="w-5 text-center font-bold text-sm text-white">1</span>
-                            <button onclick="updateCount('green', 1)" class="btn-qty !w-6 !h-6 text-xs"><i class="fa-solid fa-plus"></i></button>
+                            <button onclick="updateCount('green', 1)" class="btn-qty !w-6 !h-6 text-xs hit-expand" aria-label="葉ものの枠数を増やす"><i class="fa-solid fa-plus"></i></button>
                         </div>
                     </div>
                 </div>
@@ -337,8 +374,8 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
             <div class="space-y-2.5">
                 <!-- 商品の種類 -->
                 <div>
-                    <label class="block text-slate-300 text-xs font-bold mb-1">商品の種類</label>
-                    <div class="grid grid-cols-4 gap-1.5" id="filter-type">
+                    <label class="block text-slate-300 text-xs font-bold mb-1" id="label-filter-type">商品の種類</label>
+                    <div class="grid grid-cols-4 gap-1.5" id="filter-type" role="group" aria-labelledby="label-filter-type">
                         <button class="step-chip active !text-xs !py-2 !px-1" data-val="花束">花束</button>
                         <button class="step-chip !text-xs !py-2 !px-1" data-val="アレンジメント">アレンジ</button>
                         <button class="step-chip !text-xs !py-2 !px-1" data-val="スタンド花">スタンド</button>
@@ -348,8 +385,8 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
 
                 <!-- 用途 -->
                 <div>
-                    <label class="block text-slate-300 text-xs font-bold mb-1">用途</label>
-                    <div class="grid grid-cols-5 gap-1.5" id="filter-use">
+                    <label class="block text-slate-300 text-xs font-bold mb-1" id="label-filter-use">用途</label>
+                    <div class="grid grid-cols-5 gap-1.5" id="filter-use" role="group" aria-labelledby="label-filter-use">
                         <button class="step-chip active !text-[13px] !py-2 !px-1" data-val="指定なし">指定なし</button>
                         <button class="step-chip !text-[13px] !py-2 !px-1" data-val="お供え/法事">お供え</button>
                         <button class="step-chip !text-[13px] !py-2 !px-1" data-val="お祝い">お祝い</button>
@@ -360,8 +397,8 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
 
                 <!-- 季節感 -->
                 <div>
-                    <label class="block text-slate-300 text-xs font-bold mb-1">季節感</label>
-                    <div class="grid grid-cols-5 gap-1.5" id="filter-season">
+                    <label class="block text-slate-300 text-xs font-bold mb-1" id="label-filter-season">季節感</label>
+                    <div class="grid grid-cols-5 gap-1.5" id="filter-season" role="group" aria-labelledby="label-filter-season">
                         <button class="step-chip active !text-xs !py-1.5" data-val="通年">通年</button>
                         <button class="step-chip !text-xs !py-1.5" data-val="春">春</button>
                         <button class="step-chip !text-xs !py-1.5" data-val="夏">夏</button>
@@ -372,8 +409,8 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
 
                 <!-- 色合い・トーン -->
                 <div>
-                    <label class="block text-slate-300 text-xs font-bold mb-1">色合い・トーン</label>
-                    <div class="grid grid-cols-4 gap-1.5" id="filter-color">
+                    <label class="block text-slate-300 text-xs font-bold mb-1" id="label-filter-color">色合い・トーン</label>
+                    <div class="grid grid-cols-4 gap-1.5" id="filter-color" role="group" aria-labelledby="label-filter-color">
                         <button class="step-chip active !text-xs !py-1.5" data-val="おまかせ">おまかせ</button>
                         <button class="step-chip !text-xs !py-1.5" data-val="白系">白系</button>
                         <button class="step-chip !text-xs !py-1.5" data-val="赤・ピンク系">赤ピンク</button>
@@ -386,8 +423,8 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
 
                 <!-- イメージ -->
                 <div>
-                    <label class="block text-slate-300 text-xs font-bold mb-1">イメージ</label>
-                    <div class="grid grid-cols-3 gap-1.5" id="filter-image">
+                    <label class="block text-slate-300 text-xs font-bold mb-1" id="label-filter-image">イメージ</label>
+                    <div class="grid grid-cols-3 gap-1.5" id="filter-image" role="group" aria-labelledby="label-filter-image">
                         <button class="step-chip active !text-xs !py-1.5" data-val="指定なし">指定なし</button>
                         <button class="step-chip !text-xs !py-1.5" data-val="ナチュラル">ナチュラル</button>
                         <button class="step-chip !text-xs !py-1.5" data-val="キュート">キュート</button>
@@ -400,16 +437,16 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
                 <!-- 性別・年齢層 -->
                 <div class="grid grid-cols-2 gap-2">
                     <div>
-                        <label class="block text-slate-300 text-xs font-bold mb-1">対象の性別</label>
-                        <div class="grid grid-cols-3 gap-1" id="filter-gender">
+                        <label class="block text-slate-300 text-xs font-bold mb-1" id="label-filter-gender">対象の性別</label>
+                        <div class="grid grid-cols-3 gap-1" id="filter-gender" role="group" aria-labelledby="label-filter-gender">
                             <button class="step-chip active !text-[13px] !py-1.5 !px-0.5" data-val="指定なし">なし</button>
                             <button class="step-chip !text-[13px] !py-1.5 !px-0.5" data-val="女性">女性</button>
                             <button class="step-chip !text-[13px] !py-1.5 !px-0.5" data-val="男性">男性</button>
                         </div>
                     </div>
                     <div>
-                        <label class="block text-slate-300 text-xs font-bold mb-1">年齢層</label>
-                        <div class="grid grid-cols-4 gap-1" id="filter-age">
+                        <label class="block text-slate-300 text-xs font-bold mb-1" id="label-filter-age">年齢層</label>
+                        <div class="grid grid-cols-4 gap-1" id="filter-age" role="group" aria-labelledby="label-filter-age">
                             <button class="step-chip active !text-[12px] !py-1.5 !px-0.5" data-val="指定なし">なし</button>
                             <button class="step-chip !text-[12px] !py-1.5 !px-0.5" data-val="若年層">若年</button>
                             <button class="step-chip !text-[12px] !py-1.5 !px-0.5" data-val="ミドル">中年</button>
@@ -420,7 +457,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
             </div>
             
             <!-- 生成ボタン -->
-            <button onclick="generateProposal()" class="w-full bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-black py-3 rounded-xl shadow-lg border-2 border-sky-300 transition-all text-base flex justify-center items-center gap-2 mt-2">
+            <button onclick="generateProposal()" class="w-full bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-black py-3 rounded-xl shadow-lg border-2 border-sky-300 text-base flex justify-center items-center gap-2 mt-2" style="transition: background-color 0.15s ease, transform 0.15s ease;">
                 <i class="fa-solid fa-wand-magic-sparkles text-lg"></i>
                 <span>提案を生成する</span>
             </button>
@@ -453,7 +490,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
                     </div>
                     <div class="border-r border-slate-700">
                         <p class="text-[13px] text-white font-bold">仕入原価計</p>
-                        <p class="text-lg font-black text-yellow-300 mt-0.5">¥<span id="res-actual-cost">0</span></p>
+                        <p class="text-lg font-black mt-0.5" style="color:#b45309;">¥<span id="res-actual-cost">0</span></p>
                     </div>
                     <div>
                         <p class="text-[13px] text-white font-bold">実質原価率</p>
@@ -484,13 +521,13 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
                     <h2 class="font-bold text-lg text-white flex items-center gap-2">
                         <i class="fa-solid fa-book-open text-blue-600"></i>登録花材一覧
                     </h2>
-                    <span id="dict-count" class="text-xs text-slate-300 font-bold bg-slate-800 px-2.5 py-1 rounded-md border border-slate-700"></span>
+                    <span id="dict-count" role="status" class="text-xs text-slate-300 font-bold bg-slate-800 px-2.5 py-1 rounded-md border border-slate-700"></span>
                 </div>
 
                 <div class="relative">
                     <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-white text-sm"></i>
-                    <input type="text" id="dict-search-input" oninput="onDictSearchInput()" placeholder="花の名前・ひらがなで検索..." class="card-input w-full py-2.5 pl-10 pr-10 text-sm text-white placeholder-slate-400">
-                    <button onclick="clearDictSearch()" id="dict-search-clear" class="hidden-safe absolute right-3 top-3 text-white text-sm w-6 h-6 flex items-center justify-center">
+                    <input type="text" id="dict-search-input" oninput="onDictSearchInput()" placeholder="花の名前・ひらがなで検索..." aria-label="花材を検索" class="card-input w-full py-2.5 pl-10 pr-10 text-sm text-white placeholder-slate-400">
+                    <button onclick="clearDictSearch()" id="dict-search-clear" aria-label="検索をクリア" class="hidden-safe absolute right-3 top-3 text-white text-sm w-6 h-6 flex items-center justify-center hit-expand">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
@@ -508,7 +545,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
                 </div>
             </div>
             
-            <div id="dict-list" class="flex-1 overflow-y-auto space-y-2 pt-3"></div>
+            <ul id="dict-list" class="flex-1 overflow-y-auto space-y-2 pt-3"></ul>
         </section>
 
         <!-- ================= VIEW: HISTORY (保存履歴) ================= -->
@@ -516,7 +553,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
             <h2 class="font-bold text-lg text-white flex items-center gap-2 px-1">
                 <i class="fa-solid fa-clock-rotate-left text-blue-600"></i>保存した案件一覧
             </h2>
-            <div id="history-list" class="space-y-3"></div>
+            <ul id="history-list" class="space-y-3"></ul>
             <div id="history-empty" class="text-center text-white py-16 hidden-safe card-solid p-6">
                 <i class="fa-solid fa-folder-open text-4xl mb-3 text-slate-600"></i>
                 <p class="text-sm font-bold">保存された提案履歴はありません</p>
@@ -548,8 +585,8 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
     </nav>
 
     <!-- モーダル：花材詳細・写真 -->
-    <div id="modal-flower" class="fixed inset-x-0 bottom-0 z-50 slide-up w-full max-w-lg mx-auto bg-[#ffffff] rounded-t-2xl shadow-2xl border-t-2 border-slate-600 flex flex-col max-h-[85dvh]">
-        <div class="w-full flex justify-center py-2.5 cursor-pointer" onclick="closeModals()"><div class="w-12 h-1.5 bg-slate-600 rounded-full"></div></div>
+    <div id="modal-flower" role="dialog" aria-modal="true" class="fixed inset-x-0 bottom-0 z-50 slide-up w-full max-w-lg mx-auto bg-[#ffffff] rounded-t-2xl shadow-2xl border-t-2 border-slate-600 flex flex-col max-h-[85dvh]">
+        <div class="w-full flex justify-center py-2.5 cursor-pointer js-kb-click" onclick="closeModals()" tabindex="0" role="button" aria-label="閉じる"><div class="w-12 h-1.5 bg-slate-600 rounded-full"></div></div>
         <div class="px-5 pb-6 overflow-y-auto flex-1 space-y-4">
             <div class="flex justify-between items-start">
                 <div>
@@ -585,26 +622,26 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
     </div>
 
     <!-- モーダル：花材の手動追加（ピッカー） -->
-    <div id="modal-picker" class="fixed inset-x-0 bottom-0 z-50 slide-up w-full max-w-lg mx-auto bg-[#ffffff] rounded-t-2xl shadow-2xl border-t-2 border-slate-600 flex flex-col h-[85dvh]">
+    <div id="modal-picker" role="dialog" aria-modal="true" class="fixed inset-x-0 bottom-0 z-50 slide-up w-full max-w-lg mx-auto bg-[#ffffff] rounded-t-2xl shadow-2xl border-t-2 border-slate-600 flex flex-col h-[85dvh]">
         <div class="flex justify-between items-center p-4 border-b border-slate-700 shrink-0">
             <div>
                 <h3 class="font-bold text-lg text-white">花材を追加</h3>
                 <p class="text-xs text-blue-600 font-bold mt-0.5" id="picker-role-text"></p>
             </div>
-            <button onclick="closeModals()" class="w-9 h-9 flex items-center justify-center bg-slate-800 rounded-full text-slate-300 font-bold">
+            <button onclick="closeModals()" aria-label="閉じる" class="w-9 h-9 flex items-center justify-center bg-slate-800 rounded-full text-slate-300 font-bold">
                 <i class="fa-solid fa-xmark text-lg"></i>
             </button>
         </div>
-        <div class="flex-1 overflow-y-auto p-3 space-y-2" id="picker-list"></div>
+        <ul class="flex-1 overflow-y-auto p-3 space-y-2" id="picker-list"></ul>
     </div>
 
     <!-- モーダル：発注・提案画像出力 (tool5準拠プレビュー＆JPG保存) -->
-    <div id="modal-order" class="fixed inset-x-0 bottom-0 z-50 slide-up w-full max-w-lg mx-auto bg-[#ffffff] rounded-t-2xl shadow-2xl border-t-2 border-slate-600 flex flex-col max-h-[92dvh]">
+    <div id="modal-order" role="dialog" aria-modal="true" class="fixed inset-x-0 bottom-0 z-50 slide-up w-full max-w-lg mx-auto bg-[#ffffff] rounded-t-2xl shadow-2xl border-t-2 border-slate-600 flex flex-col max-h-[92dvh]">
         <div class="flex justify-between items-center px-4 py-3 border-b border-slate-700 shrink-0">
             <h3 class="font-bold text-base text-white flex items-center gap-2">
                 <i class="fa-solid fa-file-invoice text-amber-400"></i>発注・画像出力
             </h3>
-            <button onclick="closeModals()" class="w-8 h-8 flex items-center justify-center bg-slate-800 rounded-full text-slate-300">
+            <button onclick="closeModals()" aria-label="閉じる" class="w-8 h-8 flex items-center justify-center bg-slate-800 rounded-full text-slate-300 hit-expand">
                 <i class="fa-solid fa-xmark text-base"></i>
             </button>
         </div>
@@ -639,7 +676,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
                     </button>
                 </div>
 
-                <button type="button" onclick="toggleOrderTextPanel()" class="w-full bg-slate-900 hover:bg-slate-850 border border-slate-700 text-slate-300 hover:text-white py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5">
+                <button type="button" id="btn-order-text-toggle" onclick="toggleOrderTextPanel()" aria-expanded="false" aria-controls="order-text-panel" class="w-full bg-slate-900 hover:bg-slate-850 border border-slate-700 text-slate-300 hover:text-white py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5">
                     <i class="fa-solid fa-bars-staggered text-white"></i>
                     <span>📋 発注テキスト・詳細表示</span>
                     <i class="fa-solid fa-chevron-down text-[12px] text-white" id="order-text-arrow"></i>
@@ -661,7 +698,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
     </div>
 
     <!-- 共通アラートモーダル (ナイトモード対応) -->
-    <div id="modal-alert" class="fixed inset-0 z-[120] hidden-safe flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div id="modal-alert" role="dialog" aria-modal="true" class="fixed inset-0 z-[120] hidden-safe flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
         <div class="card-solid w-full max-w-xs p-5 text-center space-y-3 bg-[#ffffff] border-2 border-slate-700 shadow-2xl">
             <div class="w-10 h-10 rounded-full bg-sky-500/20 text-blue-600 mx-auto flex items-center justify-center text-lg font-bold border border-sky-400/30">
                 <i class="fa-solid fa-circle-info"></i>
@@ -673,7 +710,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
     </div>
 
     <!-- 共通確認モーダル (ナイトモード対応) -->
-    <div id="modal-confirm" class="fixed inset-0 z-[120] hidden-safe flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div id="modal-confirm" role="dialog" aria-modal="true" class="fixed inset-0 z-[120] hidden-safe flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
         <div class="card-solid w-full max-w-xs p-5 text-center space-y-3 bg-[#ffffff] border-2 border-slate-700 shadow-2xl">
             <div class="w-10 h-10 rounded-full bg-rose-500/20 text-rose-600 mx-auto flex items-center justify-center text-lg font-bold border border-rose-400/30">
                 <i class="fa-solid fa-triangle-exclamation"></i>
@@ -688,13 +725,13 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
     </div>
 
     <!-- モーダル：案件保存 -->
-    <div id="modal-save" class="fixed inset-0 z-50 hidden-safe flex items-center justify-center p-4 bg-black/75">
+    <div id="modal-save" role="dialog" aria-modal="true" class="fixed inset-0 z-50 hidden-safe flex items-center justify-center p-4 bg-black/75">
         <div class="card-solid w-full max-w-sm p-5 space-y-4">
             <h3 class="font-bold text-base text-white flex items-center gap-2">
                 <i class="fa-solid fa-floppy-disk text-emerald-400"></i>提案内容を保存
             </h3>
             <div>
-                <label class="block text-xs font-bold text-slate-300 mb-1.5">案件名・お客様名</label>
+                <label class="block text-xs font-bold text-slate-300 mb-1.5" for="input-save-title">案件名・お客様名</label>
                 <input type="text" id="input-save-title" class="card-input w-full py-2.5 px-3 text-white text-base font-bold">
             </div>
             <div class="flex gap-2">
@@ -705,14 +742,14 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
     </div>
 
     <!-- モーダル：保存名変更 -->
-    <div id="modal-edit-history" class="fixed inset-0 z-50 hidden-safe flex items-center justify-center p-4 bg-black/75">
+    <div id="modal-edit-history" role="dialog" aria-modal="true" class="fixed inset-0 z-50 hidden-safe flex items-center justify-center p-4 bg-black/75">
         <div class="card-solid w-full max-w-sm p-5 space-y-4">
             <h3 class="font-bold text-base text-white flex items-center gap-2">
                 <i class="fa-solid fa-pen-to-square text-blue-600"></i>案件名の変更
             </h3>
             <div>
                 <input type="hidden" id="edit-history-id">
-                <label class="block text-xs font-bold text-slate-300 mb-1.5">新しい案件名</label>
+                <label class="block text-xs font-bold text-slate-300 mb-1.5" for="input-edit-history-title">新しい案件名</label>
                 <input type="text" id="input-edit-history-title" class="card-input w-full py-2.5 px-3 text-white text-base font-bold">
             </div>
             <div class="flex gap-2">
@@ -723,7 +760,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
     </div>
 
     <!-- モーダル：アプリ終了確認 -->
-    <div id="modal-exit" class="fixed inset-0 z-[70] hidden-safe flex items-center justify-center p-4 bg-black/80">
+    <div id="modal-exit" role="dialog" aria-modal="true" class="fixed inset-0 z-[70] hidden-safe flex items-center justify-center p-4 bg-black/80">
         <div class="card-solid w-full max-w-xs p-5 text-center space-y-4">
             <h3 class="text-base font-bold text-white">ツール一覧へ戻りますか？</h3>
             <p class="text-xs text-white leading-relaxed">保存されていないデータは破棄されます。</p>
@@ -871,8 +908,9 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
                 vibrate(10);
                 const parent = this.closest('div[id^="filter-"]');
                 if (parent) {
-                    parent.querySelectorAll('.step-chip').forEach(c => c.classList.remove('active'));
+                    parent.querySelectorAll('.step-chip').forEach(c => { c.classList.remove('active'); c.setAttribute('aria-pressed', 'false'); });
                     this.classList.add('active');
+                    this.setAttribute('aria-pressed', 'true');
                     const key = parent.id.replace('filter-', '');
                     state[key] = this.dataset.val;
                 }
@@ -1372,13 +1410,13 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
                         
                         card.innerHTML = `
                             <!-- 1段目：花名フルネーム（絶対に省略しない） ＋ ロック/削除 -->
-                            <div class="flex justify-between items-start mb-1.5 cursor-pointer" onclick="openFlowerModal(${idx}, true)">
+                            <div class="flex justify-between items-start mb-1.5 cursor-pointer js-kb-click" onclick="openFlowerModal(${idx}, true)" tabindex="0" role="button" aria-label="${f.name}の詳細を開く">
                                 <h4 class="font-bold text-white text-base leading-snug flex-1 pr-2 break-words">${f.name}</h4>
                                 <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
-                                    <button onclick="toggleLock(${idx})" class="w-8 h-8 rounded-lg flex items-center justify-center border ${f.locked ? 'bg-sky-600 border-sky-400 text-[#ffffff]' : 'bg-slate-800 border-slate-700 text-white'} transition active:scale-90" title="ロック固定">
+                                    <button onclick="toggleLock(${idx})" class="w-8 h-8 rounded-lg flex items-center justify-center border ${f.locked ? 'bg-sky-600 border-sky-400 text-[#ffffff]' : 'bg-slate-800 border-slate-700 text-white'} transition active:scale-90" aria-label="ロック固定">
                                         <i class="fa-solid ${f.locked ? 'fa-lock' : 'fa-lock-open'} text-xs"></i>
                                     </button>
-                                    <button onclick="removeFlower(${idx})" class="w-8 h-8 rounded-lg flex items-center justify-center text-white hover:text-rose-400 bg-slate-800 border border-slate-700 active:scale-90 transition" title="削除">
+                                    <button onclick="removeFlower(${idx})" class="w-8 h-8 rounded-lg flex items-center justify-center text-white hover:text-rose-400 bg-slate-800 border border-slate-700 active:scale-90 transition" aria-label="削除">
                                         <i class="fa-solid fa-trash-can text-xs"></i>
                                     </button>
                                 </div>
@@ -1392,11 +1430,11 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
                                 </div>
                                 <div class="flex items-center gap-2">
                                     <div class="flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700">
-                                        <button onclick="updateQty(${idx}, -1)" class="w-7 h-7 flex items-center justify-center text-slate-300 font-bold active:bg-slate-700 rounded"><i class="fa-solid fa-minus text-[12px]"></i></button>
+                                        <button onclick="updateQty(${idx}, -1)" aria-label="${f.name}の数量を減らす" class="w-7 h-7 flex items-center justify-center text-slate-300 font-bold active:bg-slate-700 rounded hit-expand"><i class="fa-solid fa-minus text-[12px]"></i></button>
                                         <span class="w-6 text-center font-bold text-white text-sm">${f.qty}</span>
-                                        <button onclick="updateQty(${idx}, 1)" class="w-7 h-7 flex items-center justify-center text-slate-300 font-bold active:bg-slate-700 rounded"><i class="fa-solid fa-plus text-[12px]"></i></button>
+                                        <button onclick="updateQty(${idx}, 1)" aria-label="${f.name}の数量を増やす" class="w-7 h-7 flex items-center justify-center text-slate-300 font-bold active:bg-slate-700 rounded hit-expand"><i class="fa-solid fa-plus text-[12px]"></i></button>
                                     </div>
-                                    <div class="w-16 text-right font-black text-yellow-300 text-sm">
+                                    <div class="w-16 text-right font-black text-sm" style="color:#b45309;">
                                         ¥${(f.wholesale * f.qty).toLocaleString()}
                                     </div>
                                 </div>
@@ -1443,9 +1481,9 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
             rateEl.innerText = rate.toFixed(1) + "%";
 
             if (rate > (activeProject.costRate * 100) + 3) {
-                rateEl.className = "text-2xl font-black text-rose-400";
+                rateEl.className = "text-2xl font-black text-rose-600";
             } else if (rate < (activeProject.costRate * 100) - 3) {
-                rateEl.className = "text-2xl font-black text-emerald-400";
+                rateEl.className = "text-2xl font-black text-emerald-600";
             } else {
                 rateEl.className = "text-2xl font-black text-blue-600";
             }
@@ -1462,18 +1500,18 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
 
             let pool = flowersDB.filter(f => getGroup(f) === pickerTargetGroup);
             if (pool.length === 0) {
-                list.innerHTML = `<div class="text-center text-white py-12 text-sm font-bold">該当する花材がありません</div>`;
+                list.innerHTML = `<li class="text-center text-white py-12 text-sm font-bold">該当する花材がありません</li>`;
             } else {
                 pool.forEach(f => {
                     const isAdded = activeProject.flowers.some(p => p.id === f.id);
-                    const el = document.createElement('div');
+                    const el = document.createElement('li');
                     el.className = `card-solid p-3 flex justify-between items-center transition ${isAdded ? 'border-sky-500 bg-sky-950/30' : 'bg-slate-900'}`;
                     el.innerHTML = `
-                        <div class="flex-1 min-w-0 pr-2 cursor-pointer" onclick="openFlowerModalByDbId(${f.id})">
+                        <div class="flex-1 min-w-0 pr-2 cursor-pointer js-kb-click" onclick="openFlowerModalByDbId(${f.id})" tabindex="0" role="button" aria-label="${f.name}の詳細を開く">
                             <h4 class="font-bold text-white text-base break-all leading-snug">${f.name}</h4>
                             <p class="text-xs text-white mt-0.5 font-mono">¥${f.wholesale} / ${Array.isArray(f.season) ? f.season.join('・') : (f.season || '通年')}</p>
                         </div>
-                        <button onclick="addFromPicker(${f.id}, '${pickerTargetGroup}')" class="w-10 h-10 rounded-xl ${isAdded ? 'bg-sky-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-300 border border-slate-700'} flex items-center justify-center active:scale-95">
+                        <button onclick="addFromPicker(${f.id}, '${pickerTargetGroup}')" aria-label="${isAdded ? `「${f.name}」は追加済み` : `「${f.name}」を追加`}" class="w-10 h-10 rounded-xl ${isAdded ? 'bg-sky-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-300 border border-slate-700'} flex items-center justify-center active:scale-95">
                             <i class="fa-solid ${isAdded ? 'fa-check' : 'fa-plus'} text-base"></i>
                         </button>
                     `;
@@ -1627,14 +1665,14 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, width, contentHeight);
 
-            // タイトル部
-            ctx.fillStyle = '#f4f4f2';
+            // タイトル部（白背景に合わせて濃色で描く）
+            ctx.fillStyle = '#262626';
             ctx.font = 'bold 15px sans-serif';
             ctx.textAlign = 'left';
             ctx.fillText(title, 14, 26);
 
             ctx.font = '11px sans-serif';
-            ctx.fillStyle = '#c6c6c4';
+            ctx.fillStyle = '#6f6f6f';
             ctx.fillText(`作成: ${dateStr}  |  総本数: ${totalStems}本  |  予算: ¥${budget.toLocaleString()}`, 14, 46);
 
             const tableWidth = width - 28;
@@ -1689,7 +1727,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
                     ctx.lineTo(startX + colNameW + colPriceW + colQtyW, curY + rowHeight);
                     ctx.stroke();
 
-                    ctx.fillStyle = '#f4f4f2';
+                    ctx.fillStyle = (rowIndex % 2 === 1) ? '#f4f4f2' : '#262626';
                     ctx.font = 'bold 11px sans-serif';
                     ctx.textAlign = 'left';
                     const rolePrefix = g === 'main' ? '[主]' : (g === 'sub' ? '[脇]' : (g === 'filler' ? '[小]' : '[葉]'));
@@ -1735,7 +1773,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
             ctx.lineTo(startX + halfW, curY + rowHeight);
             ctx.stroke();
 
-            ctx.fillStyle = '#d9d9d7';
+            ctx.fillStyle = '#262626';
             ctx.font = '11px sans-serif';
             ctx.fillText('販売予算:', startX + 6, curY + 18);
             ctx.font = 'bold 12px monospace';
@@ -1843,6 +1881,8 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
             if (p) {
                 const isHidden = p.classList.contains('hidden');
                 p.classList.toggle('hidden', !isHidden);
+                const toggleBtn = document.getElementById('btn-order-text-toggle');
+                if (toggleBtn) toggleBtn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
                 if (arrow) {
                     arrow.className = isHidden ? 'fa-solid fa-chevron-up text-[12px] text-white' : 'fa-solid fa-chevron-down text-[12px] text-white';
                 }
@@ -1914,8 +1954,8 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
                     let cost = item.flowers.reduce((s, f) => s + (f.wholesale * f.qty), 0);
                     let rate = ((cost / item.budget) * 100).toFixed(1);
                     return `
-                    <div class="card-solid p-3.5 flex items-center justify-between gap-3">
-                        <div class="flex-1 min-w-0 cursor-pointer" onclick="loadProject(${item.id})">
+                    <li class="card-solid p-3.5 flex items-center justify-between gap-3">
+                        <div class="flex-1 min-w-0 cursor-pointer js-kb-click" onclick="loadProject(${item.id})" tabindex="0" role="button" aria-label="「${item.title}」を開く">
                             <h4 class="font-bold text-white text-base break-all leading-snug">${item.title}</h4>
                             <div class="flex gap-3 text-xs text-white mt-1">
                                 <span>${item.date}</span>
@@ -1923,14 +1963,14 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
                             </div>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <button onclick="openEditHistoryModal(${item.id}, '${item.title.replace(/'/g, "\\'")}')" class="w-9 h-9 rounded-lg bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center border border-slate-700">
+                            <button onclick="openEditHistoryModal(${item.id}, '${item.title.replace(/'/g, "\\'")}')" aria-label="案件名を変更" class="w-9 h-9 rounded-lg bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center border border-slate-700">
                                 <i class="fa-solid fa-pen text-xs"></i>
                             </button>
-                            <button onclick="deleteHistoryProject(${item.id})" class="w-9 h-9 rounded-lg bg-slate-800 text-white hover:text-rose-400 flex items-center justify-center border border-slate-700">
+                            <button onclick="deleteHistoryProject(${item.id})" aria-label="案件を削除" class="w-9 h-9 rounded-lg bg-slate-800 text-white hover:text-rose-400 flex items-center justify-center border border-slate-700">
                                 <i class="fa-solid fa-trash-can text-xs"></i>
                             </button>
                         </div>
-                    </div>`;
+                    </li>`;
                 }).join('');
             };
         }
@@ -2159,8 +2199,11 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
 
         function createDictCard(f, whyText) {
             const group = getGroup(f);
-            const el = document.createElement('div');
-            el.className = "card-solid p-3 cursor-pointer active:bg-slate-800";
+            const el = document.createElement('li');
+            el.className = "card-solid p-3 cursor-pointer active:bg-slate-800 js-kb-click";
+            el.setAttribute('tabindex', '0');
+            el.setAttribute('role', 'button');
+            el.setAttribute('aria-label', `${f.name}の詳細を開く`);
             el.onclick = () => openFlowerModalByDbId(f.id);
             const chips = tagChipsHtml(f);
             el.innerHTML = `
@@ -2186,8 +2229,9 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
         function changeDictMain(mode, btn) {
             vibrate(10);
             if (btn) {
-                document.querySelectorAll('#dict-main-filters .step-chip').forEach(c => c.classList.remove('active'));
+                document.querySelectorAll('#dict-main-filters .step-chip').forEach(c => { c.classList.remove('active'); c.setAttribute('aria-pressed', 'false'); });
                 btn.classList.add('active');
+                btn.setAttribute('aria-pressed', 'true');
             }
             dictActiveMain = mode;
             const sub = document.getElementById('dict-sub-filters');
@@ -2202,10 +2246,12 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
             subs.forEach((s, i) => {
                 const b = document.createElement('button');
                 b.className = `step-chip !text-xs !py-1 !px-2.5 ${i===0 ? 'active' : ''}`;
+                b.setAttribute('aria-pressed', i===0 ? 'true' : 'false');
                 b.innerText = s;
                 b.onclick = (e) => {
-                    document.querySelectorAll('#dict-sub-filters .step-chip').forEach(c => c.classList.remove('active'));
+                    document.querySelectorAll('#dict-sub-filters .step-chip').forEach(c => { c.classList.remove('active'); c.setAttribute('aria-pressed', 'false'); });
                     e.target.classList.add('active');
+                    e.target.setAttribute('aria-pressed', 'true');
                     dictActiveSub = s;
                     dictDisplayLimit = 30;
                     renderDictList();
@@ -2365,7 +2411,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
             list.innerHTML = "";
 
             if (pool.length === 0) {
-                list.innerHTML = `<div class="text-center text-white py-12 text-sm font-bold">該当する花材がありません</div>`;
+                list.innerHTML = `<li class="text-center text-white py-12 text-sm font-bold">該当する花材がありません</li>`;
                 return;
             }
 
@@ -2412,6 +2458,70 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
             closeCustomAlert();
             resolveCustomConfirm(false);
         }
+
+        // ===== アクセシビリティ: モーダルのフォーカス管理・Esc・キーボード操作（監査対応） =====
+        // 開閉は既存の全経路（クラス付け替え）を MutationObserver で検知するため、popstate のガードチェーンには触れない
+        const A11Y_MODAL_IDS = ['modal-flower', 'modal-picker', 'modal-order', 'modal-save', 'modal-edit-history', 'modal-exit', 'modal-alert', 'modal-confirm'];
+        let modalReturnFocus = null;
+        function a11yModalIsOpen(id) {
+            const m = document.getElementById(id);
+            if (!m) return false;
+            if (m.classList.contains('slide-up')) return m.classList.contains('active');
+            return !m.classList.contains('hidden-safe');
+        }
+        function focusFirstInModal(id) {
+            const m = document.getElementById(id);
+            if (!m) return;
+            const els = [...m.querySelectorAll('button, [href], input, select, textarea, [tabindex="0"]')]
+                .filter(el => el.getClientRects().length > 0);
+            if (!els.length) return;
+            const target = els.find(el => el.tagName === 'BUTTON' || el.tagName === 'A') || els[0];
+            try { target.focus({ preventScroll: true }); } catch (e) { try { target.focus(); } catch (e2) {} }
+        }
+        function handleModalOpened(id) {
+            const ae = document.activeElement;
+            if (ae && !(ae.closest && ae.closest('[role="dialog"]'))) modalReturnFocus = ae;
+            setTimeout(() => { if (a11yModalIsOpen(id)) focusFirstInModal(id); }, 40);
+        }
+        function handleModalClosed() {
+            const stillOpen = A11Y_MODAL_IDS.filter(a11yModalIsOpen);
+            if (stillOpen.length) { focusFirstInModal(stillOpen[stillOpen.length - 1]); return; }
+            if (modalReturnFocus && document.contains(modalReturnFocus)) {
+                try { modalReturnFocus.focus({ preventScroll: true }); } catch (e) { try { modalReturnFocus.focus(); } catch (e2) {} }
+            }
+            modalReturnFocus = null;
+        }
+        const a11yModalState = {};
+        A11Y_MODAL_IDS.forEach(id => { a11yModalState[id] = a11yModalIsOpen(id); });
+        const a11yModalObserver = new MutationObserver(() => {
+            let openedId = null, closedAny = false;
+            A11Y_MODAL_IDS.forEach(id => {
+                const now = a11yModalIsOpen(id);
+                if (now !== a11yModalState[id]) {
+                    a11yModalState[id] = now;
+                    if (now) openedId = id; else closedAny = true;
+                }
+            });
+            if (openedId) handleModalOpened(openedId);
+            else if (closedAny) handleModalClosed();
+        });
+        A11Y_MODAL_IDS.forEach(id => {
+            const m = document.getElementById(id);
+            if (m) a11yModalObserver.observe(m, { attributes: true, attributeFilter: ['class'] });
+        });
+        // Escキーで開いているモーダルを閉じる（閉じ方は既存の closeModals に一本化）
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && A11Y_MODAL_IDS.some(a11yModalIsOpen)) closeModals();
+        });
+        // div のクリック代用（.js-kb-click）を Enter / Space でも操作できるようにする
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+            const t = e.target;
+            if (t && t.classList && t.classList.contains('js-kb-click')) {
+                e.preventDefault();
+                t.click();
+            }
+        });
 
         // ポータルから開かれた場合は、終了時に履歴をさかのぼってポータルへ戻る（ツール側の履歴を残さない＝「戻る」でツールに戻ってしまうループ防止）
         try {
@@ -2476,6 +2586,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
                     }
                 });
             }
+            document.querySelectorAll('.step-chip').forEach(c => c.setAttribute('aria-pressed', c.classList.contains('active') ? 'true' : 'false'));
             const dictBtn = document.querySelector('#dict-main-filters .step-chip.active');
             if (dictBtn) changeDictMain('role', dictBtn);
             restoreAppState();
