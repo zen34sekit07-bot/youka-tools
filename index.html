@@ -75,7 +75,7 @@
       transform: translateY(1px);
       box-shadow: 0 1px 0 #ebebe9;
       background: #d9d9d7;
-      color: #fff;
+      color: #171717;
     }
 
     /* 最新更新バー（一番最新の1件のみ上部にコンパクト表示） */
@@ -102,6 +102,7 @@
     .history-list {
       max-height: 50vh;
       overflow-y: auto;
+      overscroll-behavior: contain;
       text-align: left;
       border-top: 1px solid #d9d9d7;
       margin-bottom: 14px;
@@ -181,6 +182,9 @@
       gap: 12px;
       width: 100%;
       max-width: 420px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
     }
     .tool-row {
       display: flex;
@@ -262,7 +266,7 @@
       transform: translateY(2px);
       box-shadow: 0 1px 0 #e8e8e6;
       background: #e3e3e1;
-      color: #fff;
+      color: #171717;
     }
 
     /* モーダル共通 */
@@ -279,28 +283,31 @@
       box-sizing: border-box;
     }
     .credit-modal.active { display: flex; }
+    @media (prefers-reduced-motion: reduce) {
+      .card, .btn-desc { transition: none; }
+    }
   </style>
 </head>
 <body>
   <div class="header-wrap">
     <h1>ユー花園社内業務支援ツール</h1>
     <button id="btn-index-credit" class="btn-credit" type="button">
-      <svg style="width: 13px; height: 13px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+      <svg aria-hidden="true" style="width: 13px; height: 13px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
       <span>クレジット</span>
     </button>
   </div>
 
   <!-- 一番最新の更新内容のみ上部に表示 -->
-  <div id="latest-update-bar" class="latest-update-bar">
+  <div id="latest-update-bar" class="latest-update-bar" tabindex="0" role="button">
     <div class="latest-update-top">
-      <span id="latest-update-tool" class="latest-update-tool" style="color: #6f6f6f;">🔄 最新更新を確認中...</span>
+      <span id="latest-update-tool" class="latest-update-tool" style="color: #6f6f6f;" role="status">🔄 最新更新を確認中...</span>
       <span id="latest-update-date" class="latest-update-date"></span>
     </div>
     <div id="latest-update-msg" class="latest-update-msg" style="display: none;"></div>
   </div>
 
-  <div class="grid">
-    <div class="tool-row">
+  <ul class="grid">
+    <li class="tool-row">
       <a href="tool1.html" class="card">
         <div class="card-body">
           <h2>01. 施工シミュレーター</h2>
@@ -308,13 +315,13 @@
         </div>
         <span class="card-arrow">›</span>
       </a>
-      <button type="button" class="btn-desc" data-tool="tool1">
-        <svg style="width: 19px; height: 19px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+      <button type="button" class="btn-desc" data-tool="tool1" aria-label="施工シミュレーターの説明">
+        <svg aria-hidden="true" style="width: 19px; height: 19px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
         <span>説明</span>
       </button>
-    </div>
+    </li>
 
-    <div class="tool-row">
+    <li class="tool-row">
       <a href="tool2.html" class="card">
         <div class="card-body">
           <h2>02. グリッドメーカー</h2>
@@ -322,13 +329,13 @@
         </div>
         <span class="card-arrow">›</span>
       </a>
-      <button type="button" class="btn-desc" data-tool="tool2">
-        <svg style="width: 19px; height: 19px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+      <button type="button" class="btn-desc" data-tool="tool2" aria-label="グリッドメーカーの説明">
+        <svg aria-hidden="true" style="width: 19px; height: 19px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
         <span>説明</span>
       </button>
-    </div>
+    </li>
 
-    <div class="tool-row">
+    <li class="tool-row">
       <a href="tool3.html" class="card">
         <div class="card-body">
           <h2>03. ぴったりベースサーチ</h2>
@@ -336,13 +343,13 @@
         </div>
         <span class="card-arrow">›</span>
       </a>
-      <button type="button" class="btn-desc" data-tool="tool3">
-        <svg style="width: 19px; height: 19px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+      <button type="button" class="btn-desc" data-tool="tool3" aria-label="ぴったりベースサーチの説明">
+        <svg aria-hidden="true" style="width: 19px; height: 19px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
         <span>説明</span>
       </button>
-    </div>
+    </li>
 
-    <div class="tool-row">
+    <li class="tool-row">
       <a href="tool4.html" class="card">
         <div class="card-body">
           <h2>04. 写真重ねてチェッカー</h2>
@@ -350,13 +357,13 @@
         </div>
         <span class="card-arrow">›</span>
       </a>
-      <button type="button" class="btn-desc" data-tool="tool4">
-        <svg style="width: 19px; height: 19px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+      <button type="button" class="btn-desc" data-tool="tool4" aria-label="写真重ねてチェッカーの説明">
+        <svg aria-hidden="true" style="width: 19px; height: 19px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
         <span>説明</span>
       </button>
-    </div>
+    </li>
 
-    <div class="tool-row">
+    <li class="tool-row">
       <a href="tool5.html" class="card">
         <div class="card-body">
           <h2>05. 供花ポイント＆花材計算</h2>
@@ -364,13 +371,13 @@
         </div>
         <span class="card-arrow">›</span>
       </a>
-      <button type="button" class="btn-desc" data-tool="tool5">
-        <svg style="width: 19px; height: 19px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+      <button type="button" class="btn-desc" data-tool="tool5" aria-label="供花ポイント＆花材計算の説明">
+        <svg aria-hidden="true" style="width: 19px; height: 19px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
         <span>説明</span>
       </button>
-    </div>
+    </li>
 
-    <div class="tool-row">
+    <li class="tool-row">
       <a href="tool6.html" class="card">
         <div class="card-body">
           <h2>06. 花材提案ツール</h2>
@@ -378,17 +385,17 @@
         </div>
         <span class="card-arrow">›</span>
       </a>
-      <button type="button" class="btn-desc" data-tool="tool6">
-        <svg style="width: 19px; height: 19px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+      <button type="button" class="btn-desc" data-tool="tool6" aria-label="花材提案ツールの説明">
+        <svg aria-hidden="true" style="width: 19px; height: 19px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
         <span>説明</span>
       </button>
-    </div>
-  </div>
+    </li>
+  </ul>
 
   <!-- ツール説明モーダル -->
-  <div id="desc-modal" class="credit-modal">
+  <div id="desc-modal" class="credit-modal" role="dialog" aria-modal="true">
     <div style="background: #f4f4f2; border: 1px solid #c6c6c4; border-radius: 16px; width: 100%; max-width: 370px; padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.85); position: relative; box-sizing: border-box;">
-      <button id="btn-close-desc-x" style="position: absolute; top: 12px; right: 12px; background: transparent; border: none; color: #171717; cursor: pointer; padding: 4px; font-size: 18px;" type="button">✕</button>
+      <button id="btn-close-desc-x" aria-label="閉じる" style="position: absolute; top: 3px; right: 3px; background: transparent; border: none; color: #171717; cursor: pointer; padding: 13px; font-size: 18px;" type="button">✕</button>
       <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding-right: 24px;">
         <span id="desc-modal-badge" style="background: rgba(37,99,235,0.18); color: #2563eb; border: 1px solid rgba(37,99,235,0.35); font-size: 13px; font-weight: 700; padding: 3px 8px; border-radius: 6px; flex-shrink: 0;">ツール解説</span>
         <h3 id="desc-modal-title" style="font-size: 19px; font-weight: 700; color: #171717; margin: 0;"></h3>
@@ -406,11 +413,11 @@
   </div>
 
   <!-- クレジットモーダル -->
-  <div id="credit-modal" class="credit-modal">
+  <div id="credit-modal" class="credit-modal" role="dialog" aria-modal="true">
     <div style="background: #f4f4f2; border: 1px solid #d9d9d7; border-radius: 16px; width: 100%; max-width: 340px; padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.8); text-align: center; position: relative; box-sizing: border-box;">
-      <button id="btn-close-credit-x" style="position: absolute; top: 12px; right: 12px; background: transparent; border: none; color: #171717; cursor: pointer; padding: 4px; font-size: 18px;">✕</button>
+      <button id="btn-close-credit-x" aria-label="閉じる" style="position: absolute; top: 3px; right: 3px; background: transparent; border: none; color: #171717; cursor: pointer; padding: 13px; font-size: 18px;">✕</button>
       <div style="width: 44px; height: 44px; background: #1e40af; border-radius: 12px; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center;">
-        <svg style="width: 24px; height: 24px; color: #fff;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        <svg aria-hidden="true" style="width: 24px; height: 24px; color: #fff;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
       </div>
       <h3 style="font-size: 18px; font-weight: bold; color: #171717; margin: 0 0 2px 0;">ユー花園社内業務支援ツール</h3>
       <p style="font-size: 13px; color: #2563eb; font-family: monospace; margin: 0 0 14px 0;">ポータル</p>
@@ -425,9 +432,9 @@
   </div>
 
   <!-- 更新履歴モーダル -->
-  <div id="history-modal" class="credit-modal">
+  <div id="history-modal" class="credit-modal" role="dialog" aria-modal="true">
     <div style="background: #f4f4f2; border: 1px solid #d9d9d7; border-radius: 16px; width: 100%; max-width: 340px; padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.8); text-align: center; position: relative; box-sizing: border-box;">
-      <button id="btn-close-history-x" style="position: absolute; top: 12px; right: 12px; background: transparent; border: none; color: #171717; cursor: pointer; padding: 4px; font-size: 18px;">✕</button>
+      <button id="btn-close-history-x" aria-label="閉じる" style="position: absolute; top: 3px; right: 3px; background: transparent; border: none; color: #171717; cursor: pointer; padding: 13px; font-size: 18px;">✕</button>
       <h3 style="font-size: 18px; font-weight: bold; color: #171717; margin: 0 0 14px 0;">更新履歴</h3>
       <div id="history-list" class="history-list"></div>
       <button id="btn-close-history" style="width: 100%; background: #262626; color: #ffffff; font-weight: bold; padding: 12px 0; border-radius: 10px; border: none; font-size: 15px; cursor: pointer; touch-action: manipulation;" type="button">閉じる</button>
@@ -504,11 +511,18 @@
     const descPurpose = document.getElementById('desc-modal-purpose');
     const descFeatures = document.getElementById('desc-modal-features');
     const cModal = document.getElementById('credit-modal');
+    const hModalEl = document.getElementById('history-modal');
     let isClosingModalByCode = false;
+    let portalModalReturnFocus = null;
 
     function openPortalModal(modalEl) {
       if (!modalEl) return;
+      if (document.activeElement && !modalEl.contains(document.activeElement)) {
+        portalModalReturnFocus = document.activeElement;
+      }
       modalEl.classList.add('active');
+      const focusTarget = modalEl.querySelector('button');
+      if (focusTarget) focusTarget.focus();
       if (!history.state || !history.state.portalModalOpen) {
         history.pushState({ portalModalOpen: true }, '');
       }
@@ -517,6 +531,10 @@
     function closePortalModal(modalEl, syncHistory = true) {
       if (!modalEl || !modalEl.classList.contains('active')) return;
       modalEl.classList.remove('active');
+      if (portalModalReturnFocus && document.contains(portalModalReturnFocus)) {
+        portalModalReturnFocus.focus();
+      }
+      portalModalReturnFocus = null;
       if (syncHistory && history.state && history.state.portalModalOpen) {
         isClosingModalByCode = true;
         history.back();
@@ -534,6 +552,15 @@
       if (cModal && cModal.classList.contains('active')) {
         closePortalModal(cModal, false);
       }
+      if (hModalEl && hModalEl.classList.contains('active')) {
+        closePortalModal(hModalEl, false);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const openOne = [descModal, cModal, hModalEl].find(m => m && m.classList.contains('active'));
+      if (openOne) closePortalModal(openOne, true);
     });
 
     document.querySelectorAll('.btn-desc').forEach(btn => {
@@ -644,9 +671,15 @@
               <div class="history-item-top"><span class="history-item-name">${e.name}</span><span class="history-item-date">${fmt(e.ts)}</span></div>
               <div class="history-item-msg">${e.message}</div>
             </div>`).join('');
-          hModal.classList.add('active');
+          openPortalModal(hModal);
         });
-        const closeH = () => hModal.classList.remove('active');
+        bar.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            bar.click();
+          }
+        });
+        const closeH = () => closePortalModal(hModal, true);
         document.getElementById('btn-close-history').addEventListener('click', closeH);
         document.getElementById('btn-close-history-x').addEventListener('click', closeH);
         hModal.addEventListener('click', (ev) => { if (ev.target === hModal) closeH(); });

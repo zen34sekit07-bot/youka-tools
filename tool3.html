@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>ぴったりベースサーチ</title>
     
     <!-- PWA / Mobile Settings -->
@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="ぴったりベースサーチ">
     <meta name="theme-color" content="#f4f4f2">
-    <meta name="color-scheme" content="dark">
+    <meta name="color-scheme" content="light">
     <meta name="description" content="祭壇の最適なベース組み合わせを素早く算出する検索・計算ツール">
 
     <!-- PWA App Icon (SVG Data URI) -->
@@ -71,6 +71,16 @@
         
         /* Modal Overlay */
         .modal-overlay { background-color: rgba(20, 20, 19, 0.4); backdrop-filter: blur(4px); }
+
+        /* アクセシビリティ調整 */
+        button, label { touch-action: manipulation; }
+        .tnum { font-variant-numeric: tabular-nums; }
+        input[type="number"] { font-variant-numeric: tabular-nums; }
+        .hit-expand { position: relative; }
+        .hit-expand::after { content: ''; position: absolute; inset: -6px; }
+        @media (prefers-reduced-motion: reduce) {
+            .animate-fade-in { animation: none !important; }
+        }
         
         /* Base Shapes Layout */
         .layout-wrapper { contain: content; }
@@ -112,7 +122,8 @@
             margin-bottom: 8px !important;
             background-color: #ffffff !important;
         }
-        .capture-mode-light .result-card > div:first-child {
+        .capture-mode-light .result-card > div:first-child,
+        .capture-mode-light .result-card > button:first-child {
             padding: 6px 12px !important;
             background-color: #171717 !important;
         }
@@ -142,7 +153,8 @@
             margin-bottom: 8px !important;
             background-color: #ffffff !important;
         }
-        .capture-mode-dark .result-card > div:first-child {
+        .capture-mode-dark .result-card > div:first-child,
+        .capture-mode-dark .result-card > button:first-child {
             padding: 6px 12px !important;
             background-color: #f4f4f2 !important;
             border-bottom-color: #d9d9d7 !important;
@@ -222,7 +234,7 @@
     </style>
 <style>html { font-size: 18px; }</style>
 </head>
-<body class="antialiased min-h-screen flex flex-col pb-12">
+<body class="antialiased min-h-dvh flex flex-col pb-12">
 
     <!-- 共通最上部ナビバー -->
     <div id="top-nav-bar" class="flex justify-between items-center bg-slate-900 px-4 pt-[max(env(safe-area-inset-top,8px),8px)] pb-2 shrink-0 z-50">
@@ -231,7 +243,7 @@
         </a>
         <div class="flex items-center gap-2">
             <button id="btn-reset-new" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-white hover:text-white rounded-lg border border-slate-700 text-[13px] font-bold transition active:scale-95 flex items-center gap-1">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                <svg class="w-3.5 h-3.5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                 <span>新規</span>
             </button>
             <div id="current-project-badge" class="flex items-center gap-1.5 text-xs text-slate-300 font-bold bg-slate-800 px-2.5 py-0.5 rounded-full border border-slate-700 max-w-[150px] sm:max-w-[220px]">
@@ -352,13 +364,16 @@
         window.toggleResultTier = function(index) {
             const el = document.getElementById(`res-tier-${index}`);
             const icon = document.getElementById(`res-icon-${index}`);
+            const head = document.getElementById(`res-head-${index}`);
             if(!el || !icon) return;
             if(el.classList.contains('hidden')) {
                 el.classList.remove('hidden');
                 icon.classList.add('rotate-180');
+                if (head) head.setAttribute('aria-expanded', 'true');
             } else {
                 el.classList.add('hidden');
                 icon.classList.remove('rotate-180');
+                if (head) head.setAttribute('aria-expanded', 'false');
             }
         }
 
@@ -376,17 +391,17 @@
                     const activeClasses = isSingle 
                         ? 'peer-checked:border-orange-500 peer-checked:bg-orange-950/80 peer-checked:text-orange-200' 
                         : 'peer-checked:border-indigo-500 peer-checked:bg-indigo-950/80 peer-checked:text-white';
-                    const badge = isSingle ? `<span class="absolute -top-1.5 -right-1.5 bg-orange-500 text-[#ffffff] text-[13px] font-bold px-1.5 py-0.5 rounded-full shadow-sm scale-90">中央</span>` : '';
+                    const badge = isSingle ? `<span class="absolute -top-1.5 -right-1.5 bg-orange-700 text-[#ffffff] text-[13px] font-bold px-1.5 py-0.5 rounded-full shadow-sm scale-90">中央</span>` : '';
 
                     basesHtml += `
                         <label class="cursor-pointer relative block">
-                            <input type="checkbox" data-tier="${i}" data-key="${base.key}" class="peer hidden base-checkbox" ${isChecked}>
-                            <div class="h-full rounded-xl border-2 border-slate-700 bg-slate-900/80 p-2 text-center transition-all ${activeClasses} text-white flex flex-col justify-center items-center gap-0.5 shadow-sm hover:bg-slate-800">
+                            <input type="checkbox" data-tier="${i}" data-key="${base.key}" class="peer sr-only base-checkbox" ${isChecked}>
+                            <div class="h-full rounded-xl border-2 border-slate-700 bg-slate-900/80 p-2 text-center transition-[background-color,border-color,box-shadow,transform,color] ${activeClasses} text-white flex flex-col justify-center items-center gap-0.5 shadow-sm hover:bg-slate-800 peer-focus-visible:ring-2 peer-focus-visible:ring-[#2563eb] peer-focus-visible:ring-offset-1">
                                 ${badge}
                                 <div class="font-extrabold text-xs leading-tight text-slate-300 peer-checked:text-inherit">${base.label}</div>
                                 <div class="text-[12px] font-semibold opacity-70 flex items-center gap-1.5 mt-0.5">
                                     <span class="inline-block px-1 py-0.2 rounded border text-[13px] font-black ${base.blockBg}">${base.short}</span>
-                                    <span>${base.size}cm</span>
+                                    <span class="tnum">${base.size}cm</span>
                                 </div>
                             </div>
                         </label>
@@ -394,30 +409,30 @@
                 });
 
                 const html = `
-                    <div class="bg-slate-900 border border-slate-800 rounded-3xl shadow-sm mb-4 overflow-hidden relative transition-all">
-                        <div class="bg-slate-850 px-4 py-3 flex justify-between items-center cursor-pointer select-none border-b border-slate-800/80" onclick="toggleTier(${i})">
-                            <div class="font-black text-sm text-white">${i + 1}段目 ${i === 0 ? '<span class="text-[12px] text-white font-bold ml-1">(最下段)</span>' : ''}</div>
-                            <div class="text-white text-xs font-bold transition-transform ${state.isOpen ? 'rotate-180' : ''}">▼</div>
-                        </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-3xl shadow-sm mb-4 overflow-hidden relative transition-[background-color,border-color,box-shadow,transform,color]">
+                        <button type="button" class="w-full text-left bg-slate-850 px-4 py-3 flex justify-between items-center cursor-pointer select-none border-b border-slate-800/80" onclick="toggleTier(${i})" aria-expanded="${state.isOpen}">
+                            <span class="font-black text-sm text-white">${i + 1}段目 ${i === 0 ? '<span class="text-[12px] text-white font-bold ml-1">(最下段)</span>' : ''}</span>
+                            <span class="text-white text-xs font-bold transition-transform ${state.isOpen ? 'rotate-180' : ''}" aria-hidden="true">▼</span>
+                        </button>
                         
                         <div class="p-4 pt-2 ${state.isOpen ? '' : 'hidden'} animate-fade-in border-t border-slate-800">
                             <div class="flex gap-2 mb-4">
-                                <div class="flex-1 bg-slate-950 p-2.5 rounded-2xl border border-slate-800 focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-900/40 transition-all">
-                                    <label class="block text-[13px] font-bold text-white mb-0.5 text-center">センチメートル</label>
+                                <div class="flex-1 bg-slate-950 p-2.5 rounded-2xl border border-slate-800 focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-900/40 transition-[background-color,border-color,box-shadow,transform,color]">
+                                    <label class="block text-[13px] font-bold text-white mb-0.5 text-center" for="tier-${i}-cm">センチメートル</label>
                                     <div class="flex items-end justify-center gap-1">
-                                        <input type="number" data-tier="${i}" data-type="cm" placeholder="0" class="w-20 bg-transparent text-2xl outline-none text-center text-white input-cm" value="${state.cm}">
+                                        <input type="number" id="tier-${i}-cm" data-tier="${i}" data-type="cm" placeholder="0" class="w-20 bg-transparent text-2xl outline-none text-center text-white input-cm" value="${state.cm}">
                                         <span class="text-white text-xs font-bold pb-1">cm</span>
                                     </div>
                                 </div>
-                                <div class="flex-[1.2] bg-slate-950 p-2.5 rounded-2xl border border-slate-800 focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-900/40 transition-all flex gap-1">
+                                <div class="flex-[1.2] bg-slate-950 p-2.5 rounded-2xl border border-slate-800 focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-900/40 transition-[background-color,border-color,box-shadow,transform,color] flex gap-1">
                                     <div class="w-1/2 flex flex-col items-center">
-                                        <label class="block text-[13px] font-bold text-white mb-0.5">間(180)</label>
-                                        <input type="number" data-tier="${i}" data-type="ken" placeholder="0" class="w-full bg-transparent text-xl outline-none text-center text-white" value="${state.ken}">
+                                        <label class="block text-[13px] font-bold text-white mb-0.5" for="tier-${i}-ken">間(180)</label>
+                                        <input type="number" id="tier-${i}-ken" data-tier="${i}" data-type="ken" placeholder="0" class="w-full bg-transparent text-xl outline-none text-center text-white" value="${state.ken}">
                                     </div>
                                     <div class="w-px bg-slate-800 my-1"></div>
                                     <div class="w-1/2 flex flex-col items-center">
-                                        <label class="block text-[13px] font-bold text-white mb-0.5">尺(30)</label>
-                                        <input type="number" data-tier="${i}" data-type="shaku" placeholder="0" class="w-full bg-transparent text-xl outline-none text-center text-white" value="${state.shaku}">
+                                        <label class="block text-[13px] font-bold text-white mb-0.5" for="tier-${i}-shaku">尺(30)</label>
+                                        <input type="number" id="tier-${i}-shaku" data-tier="${i}" data-type="shaku" placeholder="0" class="w-full bg-transparent text-xl outline-none text-center text-white" value="${state.shaku}">
                                     </div>
                                 </div>
                             </div>
@@ -465,13 +480,13 @@
             
             const createItemHtml = (item, isFav) => `
                 <div class="flex justify-between items-center bg-slate-800 border border-slate-700 p-2.5 rounded-xl">
-                    <div class="flex-1 min-w-0 mr-2 cursor-pointer" onclick="loadFromHistory('${item.id}', ${isFav})">
+                    <div class="flex-1 min-w-0 mr-2">
                         <p class="text-sm font-bold text-white break-all leading-snug">${isFav ? '⭐ ' + item.name : item.date}</p>
                         <p class="text-[12px] text-white font-medium">${item.tiers.length}段の構成</p>
                     </div>
                     <div class="flex gap-2">
                         <button onclick="loadFromHistory('${item.id}', ${isFav})" class="px-3 py-1.5 bg-indigo-900/60 border border-indigo-500/40 text-white rounded-lg text-xs font-bold active:scale-95 transition">呼出</button>
-                        <button onclick="deleteHistory('${item.id}', ${isFav})" class="w-8 h-8 bg-red-950/60 border border-red-500/40 text-red-400 rounded-lg text-lg flex justify-center items-center active:scale-95 transition">×</button>
+                        <button onclick="deleteHistory('${item.id}', ${isFav})" aria-label="この履歴を削除" class="hit-expand w-8 h-8 bg-[#450a0a] border border-[#7f1d1d] text-red-200 rounded-lg text-lg flex justify-center items-center active:scale-95 transition">×</button>
                     </div>
                 </div>
             `;
@@ -715,7 +730,7 @@
                 });
 
                 const diffText = r.diff === 0 ? `±0cm (ぴったり！)` : `-${r.diff}cm (不足)`;
-                const diffColor = r.diff === 0 ? 'text-emerald-600' : 'text-blue-600';
+                const diffColor = r.diff === 0 ? 'text-emerald-700' : 'text-blue-600';
 
                 let listHtml = '';
                 BASE_DATA.forEach(baseObj => {
@@ -745,22 +760,22 @@
 
                 html += `
                     <div class="result-card mb-3 bg-[#f4f4f2] border border-slate-800 rounded-2xl overflow-hidden shadow-sm page-break-inside-avoid">
-                        <div class="bg-[#ffffff] px-4 py-3 border-b border-slate-800 cursor-pointer select-none" onclick="toggleResultTier(${item.tierNum})">
-                            <div class="flex items-center justify-between gap-2">
+                        <button type="button" id="res-head-${item.tierNum}" class="w-full text-left bg-[#ffffff] px-4 py-3 border-b border-slate-800 cursor-pointer select-none" onclick="toggleResultTier(${item.tierNum})" aria-expanded="true" aria-controls="res-tier-${item.tierNum}">
+                            <span class="flex items-center justify-between gap-2">
                                 <span class="font-black text-sm text-white bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-lg shadow-sm whitespace-nowrap">${item.tierNum}段目</span>
-                                <div id="res-icon-${item.tierNum}" class="text-white text-xs font-bold transition-transform rotate-180 accordion-icon">▼</div>
-                            </div>
-                            <div class="flex items-end justify-between gap-x-3 gap-y-1 mt-2 flex-wrap">
-                                <div class="flex items-center gap-1">
+                                <span id="res-icon-${item.tierNum}" class="text-white text-xs font-bold transition-transform rotate-180 accordion-icon" aria-hidden="true">▼</span>
+                            </span>
+                            <span class="flex items-end justify-between gap-x-3 gap-y-1 mt-2 flex-wrap">
+                                <span class="flex items-center gap-1">
                                     <span class="text-[13px] font-bold text-white">差:</span>
-                                    <span class="text-[15px] font-black ${diffColor}">${diffText}</span>
-                                </div>
-                                <div class="text-right leading-snug">
-                                    <span class="text-[13px] font-bold text-white block">ターゲット ${item.targetWidth}cm</span>
-                                    <span class="text-[15px] font-black text-slate-200 block">実測 ${r.sum}cm <span class="text-[13px] text-white font-bold">(${r.count}個)</span></span>
-                                </div>
-                            </div>
-                        </div>
+                                    <span class="text-[15px] font-black tnum ${diffColor}">${diffText}</span>
+                                </span>
+                                <span class="text-right leading-snug">
+                                    <span class="text-[13px] font-bold text-white block tnum">ターゲット ${item.targetWidth}cm</span>
+                                    <span class="text-[15px] font-black text-slate-200 block tnum">実測 ${r.sum}cm <span class="text-[13px] text-white font-bold">(${r.count}個)</span></span>
+                                </span>
+                            </span>
+                        </button>
                         <div id="res-tier-${item.tierNum}" class="p-4 pt-3 animate-fade-in bg-[#f4f4f2]">
                             <div class="base-items-container space-y-1.5 mb-2">${listHtml}</div>
                             <p class="text-[12px] font-bold text-blue-600 mb-1 mt-2 text-center">配置図</p>
@@ -817,6 +832,7 @@
             const resCard = document.getElementById('result-card');
             resCard.classList.remove('hidden');
             document.getElementById('panel-text').classList.add('hidden');
+            document.getElementById('btn-open-text')?.setAttribute('aria-expanded', 'false');
             
             setTimeout(() => {
                 if (!preventScroll) {
@@ -901,6 +917,7 @@
             btnCopy.addEventListener('click', () => {
                 panelText.classList.toggle('hidden');
                 btnCopy.classList.toggle('action-tab-active');
+                btnCopy.setAttribute('aria-expanded', String(!panelText.classList.contains('hidden')));
             });
 
             document.getElementById('btn-exec-copy').addEventListener('click', async () => {
@@ -1135,14 +1152,14 @@
                 let options = '<option value="0" class="bg-slate-900 text-white">ベースを選択...</option>';
                 BASE_DATA.forEach(b => options += `<option value="${b.size}" class="bg-slate-900 text-white">${b.label} (${b.size}cm)</option>`);
                 div.innerHTML = `
-                    <select class="flex-1 bg-slate-950 border border-slate-700 text-sm font-bold text-slate-200 py-2.5 px-2 rounded-xl outline-none shadow-sm focus:border-indigo-500" onchange="calcSimpleTotal()">
+                    <select aria-label="ベースの種類" class="flex-1 bg-slate-950 border border-slate-700 text-sm font-bold text-slate-200 py-2.5 px-2 rounded-xl outline-none shadow-sm focus:border-indigo-500" onchange="calcSimpleTotal()">
                         ${options}
                     </select>
                     <div class="flex items-center gap-1 bg-slate-950 border border-slate-700 rounded-xl px-2 shadow-sm focus-within:border-indigo-500">
-                        <input type="number" placeholder="0" min="0" class="w-12 bg-transparent text-center font-black text-white py-2.5 outline-none placeholder:text-white" onfocus="this.select()" onclick="this.select()" onchange="calcSimpleTotal()" oninput="calcSimpleTotal()">
+                        <input type="number" aria-label="個数" placeholder="0" min="0" class="w-12 bg-transparent text-center font-black text-white py-2.5 outline-none placeholder:text-white" onfocus="this.select()" onclick="this.select()" onchange="calcSimpleTotal()" oninput="calcSimpleTotal()">
                         <span class="text-xs text-white font-bold">個</span>
                     </div>
-                    <button onclick="document.getElementById('${rowId}').remove(); calcSimpleTotal();" class="p-2.5 bg-red-950/60 border border-red-500/40 text-red-400 rounded-xl shadow-sm hover:bg-red-900/60 active:scale-95 transition">✕</button>
+                    <button onclick="document.getElementById('${rowId}').remove(); calcSimpleTotal();" aria-label="この行を削除" class="hit-expand p-2.5 bg-[#450a0a] border border-[#7f1d1d] text-red-200 rounded-xl shadow-sm hover:bg-[#5c0f0f] active:scale-95 transition">✕</button>
                 `;
                 simpleContainer.appendChild(div);
                 calcSimpleTotal();
@@ -1154,13 +1171,17 @@
             const viewSimple = document.getElementById('view-simple');
 
             tabAuto.addEventListener('click', () => {
-                tabAuto.className = "flex-1 py-3 rounded-xl text-sm font-bold transition-all tab-active";
-                tabSimple.className = "flex-1 py-3 rounded-xl text-sm font-bold transition-all tab-inactive shadow-sm";
+                tabAuto.className = "flex-1 py-3 rounded-xl text-sm font-bold transition-[background-color,border-color,box-shadow,transform,color] tab-active";
+                tabSimple.className = "flex-1 py-3 rounded-xl text-sm font-bold transition-[background-color,border-color,box-shadow,transform,color] tab-inactive shadow-sm";
+                tabAuto.setAttribute('aria-selected', 'true');
+                tabSimple.setAttribute('aria-selected', 'false');
                 viewAuto.classList.remove('hidden'); viewSimple.classList.add('hidden');
             });
             tabSimple.addEventListener('click', () => {
-                tabSimple.className = "flex-1 py-3 rounded-xl text-sm font-bold transition-all tab-active";
-                tabAuto.className = "flex-1 py-3 rounded-xl text-sm font-bold transition-all tab-inactive shadow-sm";
+                tabSimple.className = "flex-1 py-3 rounded-xl text-sm font-bold transition-[background-color,border-color,box-shadow,transform,color] tab-active";
+                tabAuto.className = "flex-1 py-3 rounded-xl text-sm font-bold transition-[background-color,border-color,box-shadow,transform,color] tab-inactive shadow-sm";
+                tabSimple.setAttribute('aria-selected', 'true');
+                tabAuto.setAttribute('aria-selected', 'false');
                 viewSimple.classList.remove('hidden'); viewAuto.classList.add('hidden');
                 if(simpleContainer.children.length === 0) addSimpleRow();
             });
@@ -1200,6 +1221,21 @@
             ensureHistoryGuards();
         }
 
+        let lastModalTrigger = null;
+        function focusFirstInModal(el) {
+            setTimeout(() => {
+                if (el.classList.contains('hidden')) return;
+                const target = el.querySelector('input:not([type="hidden"]), select, textarea, button');
+                if (target) target.focus();
+            }, 30);
+        }
+        function restoreModalFocus() {
+            if (lastModalTrigger && document.contains(lastModalTrigger) && lastModalTrigger.offsetParent !== null) {
+                lastModalTrigger.focus();
+            }
+            lastModalTrigger = null;
+        }
+
         function closeAllModals() {
             if (!hasOpenModal()) return false;
             modalIds.forEach(id => {
@@ -1209,6 +1245,7 @@
                     el.classList.remove('flex');
                 }
             });
+            restoreModalFocus();
             if (alertModalResolve) {
                 const res = alertModalResolve;
                 alertModalResolve = null;
@@ -1226,8 +1263,12 @@
             pushModalHistory();
             const el = document.getElementById(id);
             if (el) {
+                if (document.activeElement && document.activeElement !== document.body) {
+                    lastModalTrigger = document.activeElement;
+                }
                 el.classList.remove('hidden');
                 el.classList.add('flex');
+                focusFirstInModal(el);
             }
         };
 
@@ -1237,6 +1278,7 @@
                 el.classList.add('hidden');
                 el.classList.remove('flex');
             }
+            if (!hasOpenModal()) restoreModalFocus();
             if (id === 'alert-modal' && alertModalResolve) {
                 const res = alertModalResolve;
                 alertModalResolve = null;
@@ -1248,6 +1290,24 @@
                 res(false);
             }
         };
+
+        // Escキーで最前面のモーダルを閉じる
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            const exitModal = document.getElementById('exit-modal');
+            if (exitModal && !exitModal.classList.contains('hidden')) {
+                exitModal.classList.add('hidden');
+                exitModal.classList.remove('flex');
+                return;
+            }
+            for (let i = modalIds.length - 1; i >= 0; i--) {
+                const el = document.getElementById(modalIds[i]);
+                if (el && !el.classList.contains('hidden')) {
+                    closeModal(modalIds[i]);
+                    return;
+                }
+            }
+        });
 
         // スマホのナビゲーション戻るボタン検知
         // ポータルから開かれた場合は、終了時に履歴をさかのぼってポータルへ戻る（ツール側の履歴を残さない＝「戻る」でツールに戻ってしまうループ防止）
@@ -1304,6 +1364,7 @@
             if (exitModal) {
                 exitModal.classList.remove('hidden');
                 exitModal.classList.add('flex');
+                setTimeout(() => document.getElementById('exit-cancel-btn')?.focus(), 30);
             }
         });
 
@@ -1328,9 +1389,9 @@
         <header class="text-center pt-2 mb-2">
             <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight whitespace-nowrap mb-4 drop-shadow-sm border-b-4 border-blue-600 pb-2 inline-block">ぴったりベースサーチ</h1>
             
-            <div class="flex justify-center gap-2 mb-4 px-2">
-                <button id="tab-auto" class="flex-1 py-3 rounded-xl text-sm font-bold transition-all tab-active">最適組み合わせ</button>
-                <button id="tab-simple" class="flex-1 py-3 rounded-xl text-sm font-bold shadow-sm transition-all tab-inactive">手動計算ツール</button>
+            <div class="flex justify-center gap-2 mb-4 px-2" role="tablist" aria-label="計算方法">
+                <button id="tab-auto" role="tab" aria-selected="true" aria-controls="view-auto" class="flex-1 py-3 rounded-xl text-sm font-bold transition-[background-color,border-color,box-shadow,transform,color] tab-active">最適組み合わせ</button>
+                <button id="tab-simple" role="tab" aria-selected="false" aria-controls="view-simple" class="flex-1 py-3 rounded-xl text-sm font-bold shadow-sm transition-[background-color,border-color,box-shadow,transform,color] tab-inactive">手動計算ツール</button>
             </div>
             
             <div class="w-full mx-auto relative px-2">
@@ -1364,17 +1425,17 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-3">
-                    <button id="btn-dec-tier" class="w-10 h-10 rounded-full bg-slate-800 text-slate-200 border border-slate-700 font-black text-lg shadow-inner active:scale-95 transition">-</button>
-                    <span id="tier-count-display" class="text-2xl font-black text-blue-600 w-8 text-center">1</span>
-                    <button id="btn-inc-tier" class="w-10 h-10 rounded-full bg-indigo-950 border border-indigo-600/50 text-white font-black text-lg shadow-inner active:scale-95 transition">+</button>
+                    <button id="btn-dec-tier" aria-label="段数を減らす" class="w-10 h-10 rounded-full bg-slate-800 text-slate-200 border border-slate-700 font-black text-lg shadow-inner active:scale-95 transition">-</button>
+                    <span id="tier-count-display" class="text-2xl font-black text-blue-600 w-8 text-center tnum">1</span>
+                    <button id="btn-inc-tier" aria-label="段数を増やす" class="w-10 h-10 rounded-full bg-indigo-950 border border-indigo-600/50 text-white font-black text-lg shadow-inner active:scale-95 transition">+</button>
                 </div>
             </div>
 
-            <div id="error-message" class="hidden px-4 py-3 bg-[#450a0a] border border-[#ef4444] text-[#fca5a5] rounded-2xl text-xs font-bold text-center shadow-sm"></div>
+            <div id="error-message" role="alert" class="hidden px-4 py-3 bg-[#450a0a] border border-[#ef4444] text-[#fca5a5] rounded-2xl text-xs font-bold text-center shadow-sm"></div>
 
             <div id="tiers-container" class="space-y-4"></div>
 
-            <button id="btn-calc" class="w-full mt-2 py-4 bg-indigo-600 hover:bg-indigo-500 text-[#ffffff] font-black text-lg rounded-3xl shadow-lg transition-all active:scale-[0.98]">
+            <button id="btn-calc" class="w-full mt-2 py-4 bg-indigo-600 hover:bg-indigo-500 text-[#ffffff] font-black text-lg rounded-3xl shadow-lg transition-[background-color,border-color,box-shadow,transform,color] active:scale-[0.98]">
                 計算開始
             </button>
         </div>
@@ -1389,7 +1450,7 @@
                 </button>
                 <div class="mt-6 pt-5 border-t border-slate-800 flex justify-between items-end bg-slate-950 p-4 rounded-2xl border border-slate-800/80">
                     <span class="text-sm font-black text-slate-300">合計実測幅</span>
-                    <p class="text-4xl font-black text-blue-600 leading-none"><span id="simple-total">0</span><span class="text-lg text-white ml-1">cm</span></p>
+                    <p class="text-4xl font-black text-blue-600 leading-none"><span id="simple-total" class="tnum">0</span><span class="text-lg text-white ml-1">cm</span></p>
                 </div>
             </div>
         </div>
@@ -1428,7 +1489,7 @@
                     </div>
                 </div>
                 <button id="btn-share" class="w-full bg-indigo-600 hover:bg-indigo-500 text-[#ffffff] font-bold py-3 rounded-xl transition shadow flex items-center justify-center gap-1.5 text-xs active:scale-95 shrink-0">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path></svg>
+                    <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path></svg>
                     他アプリへ共有（LINE・フォト等）
                 </button>
                 <div class="flex gap-2">
@@ -1438,7 +1499,7 @@
                 </div>
             </div>
             
-            <button id="btn-open-text" class="w-full bg-slate-800 border border-slate-700 text-slate-300 hover:text-white py-3 rounded-xl text-xs font-bold transition shadow-sm mt-2">📋 テキストコピー</button>
+            <button id="btn-open-text" aria-expanded="false" aria-controls="panel-text" class="w-full bg-slate-800 border border-slate-700 text-slate-300 hover:text-white py-3 rounded-xl text-xs font-bold transition shadow-sm mt-2">📋 テキストコピー</button>
 
             <!-- テキストコピー設定パネル -->
             <div id="panel-text" class="hidden bg-slate-950 p-4 rounded-xl border border-slate-800 shadow-inner space-y-3 mt-3">
@@ -1463,9 +1524,9 @@
 
     <!-- Modals -->
     <!-- 履歴・お気に入り モーダル（ダークモード統一） -->
-    <div id="history-modal" class="hidden fixed inset-0 z-[80] flex items-center justify-center modal-overlay p-4 no-print">
+    <div id="history-modal" role="dialog" aria-modal="true" aria-labelledby="history-modal-title" class="hidden fixed inset-0 z-[80] flex items-center justify-center modal-overlay p-4 no-print">
         <div class="bg-slate-900 border border-slate-700 rounded-3xl p-5 w-full max-w-sm shadow-2xl animate-fade-in relative max-h-[94vh] flex flex-col">
-            <h3 class="text-base font-black text-white mb-4 border-b border-slate-800 pb-2">📄 履歴・お気に入り管理</h3>
+            <h2 id="history-modal-title" class="text-base font-black text-white mb-4 border-b border-slate-800 pb-2">📄 履歴・お気に入り管理</h2>
             
             <div class="overflow-y-auto hide-scrollbar flex-1 space-y-4">
                 <div id="hist-fav-section">
@@ -1483,19 +1544,20 @@
     </div>
 
     <!-- 情報 モーダル（ダークモード統一） -->
-    <div id="info-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center modal-overlay p-4 no-print">
+    <div id="info-modal" role="dialog" aria-modal="true" aria-labelledby="info-modal-title" class="hidden fixed inset-0 z-[60] flex items-center justify-center modal-overlay p-4 no-print">
         <div class="bg-slate-900 border border-slate-700 rounded-3xl p-6 w-full max-w-xs shadow-2xl animate-fade-in relative">
-            <h3 id="info-modal-title" class="text-sm font-black text-white mb-3 border-b border-slate-800 pb-2"></h3>
+            <h2 id="info-modal-title" class="text-sm font-black text-white mb-3 border-b border-slate-800 pb-2"></h2>
             <div id="info-modal-content" class="text-slate-300 space-y-2 text-xs leading-relaxed"></div>
             <button onclick="closeModal('info-modal')" class="mt-5 w-full py-3 bg-slate-800 hover:bg-slate-700 text-white font-black text-sm rounded-xl transition border border-slate-700 active:scale-95">閉じる</button>
         </div>
     </div>
     
     <!-- 名前をつけて保存 モーダル（ダークモード統一） -->
-    <div id="save-modal" class="hidden fixed inset-0 z-[70] flex items-center justify-center modal-overlay p-4 no-print">
+    <div id="save-modal" role="dialog" aria-modal="true" aria-labelledby="save-modal-title" class="hidden fixed inset-0 z-[70] flex items-center justify-center modal-overlay p-4 no-print">
         <div class="bg-slate-900 border border-slate-700 rounded-3xl p-6 w-full max-w-sm shadow-2xl animate-fade-in">
-            <h3 class="text-lg font-black text-white mb-2">⭐ 名前をつけて保存</h3>
+            <h2 id="save-modal-title" class="text-lg font-black text-white mb-2">⭐ 名前をつけて保存</h2>
             <p class="text-xs text-white mb-4 font-medium">この祭壇構成をお気に入りとしてローカルに保存します。</p>
+            <label for="save-name-input" class="sr-only">お気に入りの名前</label>
             <input type="text" id="save-name-input" placeholder="例: 花祭壇4号" class="w-full bg-slate-950 border border-slate-700 p-3 rounded-xl mb-5 font-bold text-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-900/50 outline-none transition placeholder:text-white text-center">
             <div class="flex gap-2">
                 <button id="btn-cancel-save" class="flex-1 py-3 bg-slate-800 text-slate-300 font-bold rounded-xl hover:bg-slate-700 border border-slate-700 transition active:scale-95">キャンセル</button>
@@ -1505,18 +1567,18 @@
     </div>
 
     <!-- 共通通知モーダル（ダークモード） -->
-    <div id="alert-modal" class="hidden fixed inset-0 z-[120] flex items-center justify-center modal-overlay p-4 no-print">
+    <div id="alert-modal" role="dialog" aria-modal="true" aria-labelledby="alert-modal-title" class="hidden fixed inset-0 z-[120] flex items-center justify-center modal-overlay p-4 no-print">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-xs p-5 shadow-2xl text-center space-y-3">
-            <h3 id="alert-modal-title" class="text-sm font-bold text-white">通知</h3>
+            <h2 id="alert-modal-title" class="text-sm font-bold text-white">通知</h2>
             <p id="alert-modal-desc" class="text-xs text-slate-300 leading-relaxed"></p>
             <button onclick="if(alertModalResolve){alertModalResolve(); alertModalResolve=null;} closeModal('alert-modal');" class="w-full bg-indigo-600 hover:bg-indigo-500 text-[#ffffff] font-bold py-2.5 rounded-xl text-xs transition shadow mt-2">OK</button>
         </div>
     </div>
 
     <!-- 共通確認モーダル（ダークモード） -->
-    <div id="confirm-modal" class="hidden fixed inset-0 z-[120] flex items-center justify-center modal-overlay p-4 no-print">
+    <div id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" class="hidden fixed inset-0 z-[120] flex items-center justify-center modal-overlay p-4 no-print">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-xs p-5 shadow-2xl text-center space-y-3">
-            <h3 id="confirm-modal-title" class="text-sm font-bold text-white">確認</h3>
+            <h2 id="confirm-modal-title" class="text-sm font-bold text-white">確認</h2>
             <p id="confirm-modal-desc" class="text-xs text-slate-300 leading-relaxed"></p>
             <div class="grid grid-cols-2 gap-2 pt-2">
                 <button onclick="if(confirmModalResolve){confirmModalResolve(false); confirmModalResolve=null;} closeModal('confirm-modal');" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 rounded-xl border border-slate-700 text-xs transition">キャンセル</button>
@@ -1526,9 +1588,9 @@
     </div>
 
     <!-- 終了確認モーダル（ダークモード統一） -->
-    <div id="exit-modal" class="hidden fixed inset-0 z-[120] flex items-center justify-center modal-overlay p-4 no-print">
+    <div id="exit-modal" role="dialog" aria-modal="true" aria-labelledby="exit-modal-title" class="hidden fixed inset-0 z-[120] flex items-center justify-center modal-overlay p-4 no-print">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-xs p-5 shadow-2xl text-center animate-fade-in">
-            <h3 class="text-base font-bold text-white mb-2">ツール一覧へ戻りますか？</h3>
+            <h2 id="exit-modal-title" class="text-base font-bold text-white mb-2">ツール一覧へ戻りますか？</h2>
             <p class="text-xs text-white mb-5 leading-relaxed">保存されていないデータは破棄されます。</p>
             <div class="grid grid-cols-2 gap-2">
                 <button id="exit-cancel-btn" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 rounded-xl border border-slate-700 text-xs transition active:scale-95">

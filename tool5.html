@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>供花ポイント花材計算</title>
     
     <!-- PWA / Mobile Tags -->
@@ -80,8 +80,17 @@
         }
 
         /* モーダル背景 */
-        .modal { display: none; position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.8); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 12px; }
+        .modal { display: none; position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.8); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 12px; overscroll-behavior: contain; }
         .modal.active { display: flex; }
+        .modal .overflow-y-auto { overscroll-behavior: contain; }
+
+        /* 金額・件数などの数値表示を等幅に */
+        .tnum, #modal-flower-price, #summary-total-price-ex, #summary-total-price-in, #summary-total-stands-badge, #quick-total-count-badge { font-variant-numeric: tabular-nums; }
+
+        /* 視覚効果を減らす設定ではアニメーションを無効化 */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition: none !important; animation: none !important; }
+        }
 
         /* A4印刷・キャプチャ用スタイル */
         .capture-mode {
@@ -124,9 +133,10 @@
             ← ツール一覧へ
         </a>
         <button id="btn-sync-database" class="px-2 py-1 bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-500/50 text-white rounded-lg text-[13px] font-bold active:scale-95 transition flex items-center gap-1" title="外部スプレッドシートDBから最新マスタを取得">
-            <svg id="sync-icon" class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+            <svg aria-hidden="true" id="sync-icon" class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
             <span>DB取得</span>
         </button>
+        <span id="db-sync-status" role="status" class="sr-only"></span>
     </div>
 
     <!-- 2段目：アプリヘッダー（ツール名 ＆ 説明・メニュー） -->
@@ -140,8 +150,8 @@
             <button id="btn-open-guide" type="button" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 rounded-lg text-xs font-bold active:scale-95 transition flex items-center gap-1" title="使い方の説明">
                 <span>📖 説明</span>
             </button>
-            <button id="btn-open-menu" class="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-700 text-xs active:scale-95 transition" title="メニュー">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+            <button id="btn-open-menu" aria-label="メニュー" class="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-700 text-xs active:scale-95 transition" title="メニュー">
+                <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
             </button>
         </div>
     </header>
@@ -150,7 +160,7 @@
     <div class="flex justify-between items-center bg-slate-950/90 border-b border-slate-800/80 px-3 py-1.5 shrink-0 z-30">
         <div class="flex items-center gap-1.5">
             <span class="text-[13px] font-bold text-white">拠点:</span>
-            <select id="branch-select" class="bg-slate-900 border border-slate-700 text-cyan-300 text-xs font-bold py-0.5 px-2 rounded-lg outline-none focus:border-cyan-500">
+            <select id="branch-select" aria-label="拠点" class="bg-slate-900 border border-slate-700 text-cyan-300 text-xs font-bold py-0.5 px-2 rounded-lg outline-none focus:border-cyan-500">
                 <option value="all">全体 (全拠点)</option>
                 <option value="honten">本店</option>
                 <option value="kunitachi">国立府中支社</option>
@@ -171,17 +181,17 @@
             <!-- キーワード検索（主操作） -->
             <div class="relative">
                 <span class="absolute left-4 top-1/2 -translate-y-1/2 text-lg pointer-events-none">🔍</span>
-                <input type="text" id="keyword-search-input" placeholder="供花名・コードで探す" autocomplete="off"
+                <input type="text" id="keyword-search-input" aria-label="供花名・コードで検索" placeholder="供花名・コードで探す" autocomplete="off"
                     class="w-full bg-slate-800 border-2 border-indigo-400 rounded-2xl pl-12 pr-4 py-3.5 text-base font-bold text-slate-100 placeholder:text-white placeholder:font-normal shadow-sm outline-none focus:border-indigo-300">
             </div>
             <!-- 供花カタログ選択セクション -->
             <div class="space-y-2">
                 <!-- カタログ切替（セグメント） -->
                 <div class="grid grid-cols-2 gap-2">
-                    <button id="btn-select-youkaen-master" type="button" class="py-3 px-3 rounded-xl bg-indigo-600 text-[#ffffff] font-black shadow transition active:scale-95">
+                    <button id="btn-select-youkaen-master" type="button" aria-pressed="true" class="py-3 px-3 rounded-xl bg-indigo-600 text-[#ffffff] font-black shadow transition active:scale-95">
                         🌸 ユー花園
                     </button>
-                    <button id="btn-select-sogisha" type="button" class="py-3 px-3 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 font-black shadow-sm transition active:scale-95">
+                    <button id="btn-select-sogisha" type="button" aria-pressed="false" class="py-3 px-3 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 font-black shadow-sm transition active:scale-95">
                         🏢 葬儀社様
                     </button>
                 </div>
@@ -192,10 +202,10 @@
                         🌸 ユー花園カタログ
                     </span>
                     <div class="grid grid-cols-4 gap-1">
-                        <button type="button" class="cat-btn h-11 rounded-lg text-sm font-bold flex items-center justify-center transition-colors bg-indigo-600 text-[#ffffff] shadow-sm" data-cat="general">一般供花</button>
-                        <button type="button" class="cat-btn h-11 rounded-lg text-sm font-bold flex items-center justify-center transition-colors bg-slate-800 hover:bg-slate-700 text-slate-300" data-cat="family">家族花</button>
-                        <button type="button" class="cat-btn h-11 rounded-lg text-sm font-bold flex items-center justify-center transition-colors bg-slate-800 hover:bg-slate-700 text-slate-300" data-cat="chief">喪主花</button>
-                        <button type="button" class="cat-btn h-11 rounded-lg text-sm font-bold flex items-center justify-center transition-colors bg-slate-800 hover:bg-slate-700 text-slate-300" data-cat="other">その他</button>
+                        <button type="button" class="cat-btn h-11 rounded-lg text-sm font-bold flex items-center justify-center transition-colors bg-indigo-600 text-[#ffffff] shadow-sm" aria-pressed="true" data-cat="general">一般供花</button>
+                        <button type="button" class="cat-btn h-11 rounded-lg text-sm font-bold flex items-center justify-center transition-colors bg-slate-800 hover:bg-slate-700 text-slate-300" aria-pressed="false" data-cat="family">家族花</button>
+                        <button type="button" class="cat-btn h-11 rounded-lg text-sm font-bold flex items-center justify-center transition-colors bg-slate-800 hover:bg-slate-700 text-slate-300" aria-pressed="false" data-cat="chief">喪主花</button>
+                        <button type="button" class="cat-btn h-11 rounded-lg text-sm font-bold flex items-center justify-center transition-colors bg-slate-800 hover:bg-slate-700 text-slate-300" aria-pressed="false" data-cat="other">その他</button>
                     </div>
                 </div>
 
@@ -206,22 +216,22 @@
                     </span>
                     <div class="relative">
                         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm pointer-events-none">🔍</span>
-                        <input type="text" id="sogisha-search-input" placeholder="葬儀社名を入力すると候補が出ます" autocomplete="off" class="w-full h-11 bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-lg pl-9 pr-8 text-sm font-bold text-white outline-none placeholder:text-white placeholder:font-normal">
-                        <button id="btn-clear-sogisha-search" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-white hover:text-white font-bold text-sm">✕</button>
+                        <input type="text" id="sogisha-search-input" aria-label="葬儀社名で検索" placeholder="葬儀社名を入力すると候補が出ます" autocomplete="off" class="w-full h-11 bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-lg pl-9 pr-8 text-sm font-bold text-white outline-none placeholder:text-white placeholder:font-normal">
+                        <button id="btn-clear-sogisha-search" type="button" aria-label="検索をクリア" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-white hover:text-white font-bold text-sm">✕</button>
                     </div>
                     <div id="sogisha-suggest-list" class="hidden mt-1.5 bg-slate-950 border border-slate-700 rounded-xl p-1.5 shadow-2xl max-h-56 overflow-y-auto hide-scrollbar space-y-1">
                         <!-- JSで動的レンダリング -->
                     </div>
                     <div id="sogisha-selected-row" class="hidden mt-2 flex items-center justify-between bg-indigo-950/50 border border-indigo-500/40 rounded-lg px-2.5 py-2">
                         <span id="sogisha-selected-name" class="text-[13px] font-bold text-white break-all"></span>
-                        <button id="btn-clear-sogisha-selection" type="button" class="text-[12px] font-bold text-rose-300 shrink-0 ml-2 active:scale-95 transition">解除</button>
+                        <button id="btn-clear-sogisha-selection" type="button" class="text-[12px] font-bold text-rose-600 shrink-0 ml-2 active:scale-95 transition">解除</button>
                     </div>
                     <div id="panel-sogisha-cats" class="hidden mt-2">
                         <div class="grid grid-cols-4 gap-1">
-                            <button type="button" class="sogisha-cat-btn h-11 rounded-lg text-sm font-bold flex items-center justify-center transition-colors bg-indigo-600 text-[#ffffff] shadow-sm" data-cat="general">一般供花</button>
-                            <button type="button" class="sogisha-cat-btn h-11 rounded-lg text-sm font-bold flex items-center justify-center transition-colors bg-slate-800 hover:bg-slate-700 text-slate-300" data-cat="family">家族花</button>
-                            <button type="button" class="sogisha-cat-btn h-11 rounded-lg text-sm font-bold flex items-center justify-center transition-colors bg-slate-800 hover:bg-slate-700 text-slate-300" data-cat="chief">喪主花</button>
-                            <button type="button" class="sogisha-cat-btn h-11 rounded-lg text-sm font-bold flex items-center justify-center transition-colors bg-slate-800 hover:bg-slate-700 text-slate-300" data-cat="other">その他</button>
+                            <button type="button" class="sogisha-cat-btn h-11 rounded-lg text-sm font-bold flex items-center justify-center transition-colors bg-indigo-600 text-[#ffffff] shadow-sm" aria-pressed="true" data-cat="general">一般供花</button>
+                            <button type="button" class="sogisha-cat-btn h-11 rounded-lg text-sm font-bold flex items-center justify-center transition-colors bg-slate-800 hover:bg-slate-700 text-slate-300" aria-pressed="false" data-cat="family">家族花</button>
+                            <button type="button" class="sogisha-cat-btn h-11 rounded-lg text-sm font-bold flex items-center justify-center transition-colors bg-slate-800 hover:bg-slate-700 text-slate-300" aria-pressed="false" data-cat="chief">喪主花</button>
+                            <button type="button" class="sogisha-cat-btn h-11 rounded-lg text-sm font-bold flex items-center justify-center transition-colors bg-slate-800 hover:bg-slate-700 text-slate-300" aria-pressed="false" data-cat="other">その他</button>
                         </div>
                     </div>
                 </div>
@@ -281,25 +291,26 @@
                             </label>
                         </div>
                     </div>
-                    <button id="btn-reset-inline-filter" type="button" class="px-3 py-2 bg-slate-800 text-rose-500 font-bold rounded-lg text-xs border border-slate-300 active:scale-95 transition shrink-0">リセット</button>
+                    <button id="btn-reset-inline-filter" type="button" class="px-3 py-2 bg-slate-800 text-rose-600 font-bold rounded-lg text-xs border border-slate-300 active:scale-95 transition shrink-0">リセット</button>
                 </div>
             </div>
 
 
             <!-- 供花カード一覧リスト -->
-            <div id="flower-card-list" class="space-y-2 pt-1">
+            <span id="flower-list-count" role="status" class="sr-only"></span>
+            <ul id="flower-card-list" class="space-y-2 pt-1">
                 <!-- JS動的レンダリング -->
-            </div>
+            </ul>
         </section>
 
         <!-- ================= TAB 2: お気に入り供花 ＆ リアルタイム絞込 ================= -->
         <section id="tab-panel-history" class="hidden space-y-3">
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-sm space-y-3">
                 <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-                    <h3 class="text-sm font-extrabold text-amber-700 flex items-center gap-1.5">
+                    <h2 class="text-sm font-extrabold text-amber-700 flex items-center gap-1.5">
                         <span>⭐</span> お気に入り供花
-                    </h3>
-                    <span id="fav-flowers-count-badge" class="text-xs font-mono font-bold text-cyan-300">0件</span>
+                    </h2>
+                    <span id="fav-flowers-count-badge" role="status" class="text-xs font-mono font-bold text-cyan-300">0件</span>
                 </div>
 
                 <!-- チェックボックス式 リアルタイム絞り込みフィルター -->
@@ -369,13 +380,13 @@
                     </div>
 
                     <div class="flex justify-end pt-0.5">
-                        <button type="button" id="btn-reset-fav-filters" class="text-[12px] text-rose-400 hover:text-rose-300 font-bold px-2 py-0.5">条件リセット</button>
+                        <button type="button" id="btn-reset-fav-filters" class="text-[12px] text-rose-600 hover:text-rose-700 font-bold px-2 py-0.5">条件リセット</button>
                     </div>
                 </div>
 
-                <div id="favorite-flowers-list" class="space-y-2 max-h-[50vh] overflow-y-auto hide-scrollbar">
+                <ul id="favorite-flowers-list" class="space-y-2 max-h-[50vh] overflow-y-auto hide-scrollbar">
                     <p class="text-xs text-white text-center py-4">お気に入りはまだありません。<br>供花カードの★を押して登録できます。</p>
-                </div>
+                </ul>
             </div>
         </section>
 
@@ -397,10 +408,10 @@
             <div id="points-summary-box" class="bg-indigo-950/40 border-2 border-indigo-500/50 rounded-2xl p-4 shadow-lg space-y-3">
                 <div class="flex justify-between items-center border-b border-indigo-900/80 pb-2">
                     <div class="flex items-center gap-1 bg-slate-950/80 p-0.5 rounded-xl border border-indigo-900/70">
-                        <button type="button" id="tab-summary-points-btn" class="px-2.5 py-1 rounded-lg text-xs font-black bg-indigo-600 text-[#ffffff] shadow transition">
+                        <button type="button" id="tab-summary-points-btn" aria-pressed="true" class="px-2.5 py-1 rounded-lg text-xs font-black bg-indigo-600 text-[#ffffff] shadow transition">
                             ✨ ポイント花まとめ
                         </button>
-                        <button type="button" id="tab-summary-materials-btn" class="px-2.5 py-1 rounded-lg text-xs font-bold text-white hover:text-slate-200 transition">
+                        <button type="button" id="tab-summary-materials-btn" aria-pressed="false" class="px-2.5 py-1 rounded-lg text-xs font-bold text-white hover:text-slate-200 transition">
                             🌿 全花材まとめ
                         </button>
                     </div>
@@ -440,7 +451,7 @@
 
             <button id="btn-goto-export" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-500 text-[#ffffff] font-extrabold text-sm rounded-2xl shadow-lg transition active:scale-98 flex items-center justify-center gap-2">
                 <span>保存・出力（画像/PDF/テキスト）へ</span>
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
             </button>
         </section>
 
@@ -448,8 +459,8 @@
         <section id="tab-panel-export" class="hidden space-y-4">
             <div id="export-preview-card" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
                 <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-                    <h3 class="text-xs font-bold text-slate-300">出力プレビュー</h3>
-                    <input type="text" id="active-project-title" placeholder="タイトルを入力" autocomplete="off" class="bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none w-[64%] text-right placeholder:text-white placeholder:font-normal">
+                    <h2 class="text-xs font-bold text-slate-300">出力プレビュー</h2>
+                    <input type="text" id="active-project-title" aria-label="タイトル" placeholder="タイトルを入力" autocomplete="off" class="bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none w-[64%] text-right placeholder:text-white placeholder:font-normal">
                 </div>
                 <div id="capture-render-area" class="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-3 text-xs"></div>
             </div>
@@ -489,7 +500,7 @@
 
             <div class="space-y-2">
                 <button id="btn-share-app" class="w-full bg-indigo-600 hover:bg-indigo-500 text-[#ffffff] font-extrabold py-3 rounded-xl transition shadow flex items-center justify-center gap-2 text-xs active:scale-95">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path></svg>
+                    <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path></svg>
                     他アプリへ画像共有（LINE・写真等）
                 </button>
 
@@ -529,17 +540,17 @@
 
     <!-- 下部固定ナビゲーションバー -->
     <nav class="fixed bottom-0 left-0 right-0 bg-slate-900 border-t border-slate-800 z-50 px-2 pt-1 pb-[max(env(safe-area-inset-bottom,4px),4px)] grid grid-cols-3 gap-1">
-        <button class="nav-tab-btn flex flex-col items-center justify-center py-1 rounded-xl text-blue-600 active:scale-95 transition" data-target="tab-panel-search">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+        <button class="nav-tab-btn flex flex-col items-center justify-center py-1 rounded-xl text-blue-600 active:scale-95 transition" data-target="tab-panel-search" aria-current="page">
+            <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
             <span class="text-[12px] font-bold mt-0.5">供花検索</span>
         </button>
                 <button class="nav-tab-btn flex flex-col items-center justify-center py-1 rounded-xl text-white hover:text-slate-200 relative active:scale-95 transition" data-target="tab-panel-list">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+            <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
             <span id="nav-cart-badge" class="hidden absolute top-1 right-5 w-4 h-4 rounded-full bg-cyan-500 text-slate-950 font-black text-[13px] flex items-center justify-center">0</span>
             <span class="text-[12px] font-bold mt-0.5">選択済みリスト</span>
         </button>
         <button class="nav-tab-btn flex flex-col items-center justify-center py-1 rounded-xl text-white hover:text-slate-200 active:scale-95 transition" data-target="tab-panel-export">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+            <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
             <span class="text-[12px] font-bold mt-0.5">保存・出力</span>
         </button>
     </nav>
@@ -547,7 +558,7 @@
     <!-- ================= モーダル群 ================= -->
 
     <!-- 葬儀社様選択モーダル（五十音インデックス＆検索） -->
-    <div id="company-search-modal" class="modal">
+    <div id="company-search-modal" class="modal" role="dialog" aria-modal="true">
         <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-sm p-4 shadow-2xl flex flex-col max-h-[90vh] relative space-y-2.5">
             <div class="flex justify-between items-center border-b border-slate-800 pb-2 shrink-0">
                 <h3 class="text-sm font-black text-white flex items-center gap-1.5">
@@ -557,8 +568,8 @@
             </div>
 
             <div class="relative shrink-0">
-                <input type="text" id="modal-company-keyword" placeholder="葬儀社名であいまい検索..." class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl py-2 pl-3 pr-8 text-xs text-white outline-none">
-                <button id="btn-clear-modal-comp-search" type="button" class="hidden absolute right-2.5 top-2 text-white hover:text-white text-xs font-bold">✕</button>
+                <input type="text" id="modal-company-keyword" aria-label="葬儀社名で検索" placeholder="葬儀社名であいまい検索..." class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl py-2 pl-3 pr-8 text-xs text-white outline-none">
+                <button id="btn-clear-modal-comp-search" type="button" aria-label="検索をクリア" class="hidden absolute right-2.5 top-2 text-white hover:text-white text-xs font-bold">✕</button>
             </div>
 
             <div class="bg-slate-950 p-2 rounded-xl border border-slate-800 shrink-0 space-y-1">
@@ -589,14 +600,14 @@
     </div>
 
     <!-- 供花詳細・数量選択モーダル -->
-    <div id="flower-detail-modal" class="modal">
+    <div id="flower-detail-modal" class="modal" role="dialog" aria-modal="true">
         <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-sm p-4 shadow-2xl flex flex-col max-h-[92vh] relative">
             <div class="flex justify-between items-start mb-2 border-b border-slate-800 pb-2">
                 <div>
                     <span id="modal-flower-code" class="text-xs font-mono font-bold text-cyan-400 bg-cyan-950/60 border border-cyan-800 px-2 py-0.5 rounded">AY2001</span>
                     <h3 id="modal-flower-name" class="text-base font-extrabold text-white mt-1">AY2001</h3>
                 </div>
-                <button id="modal-flower-fav-btn" class="p-2 text-xl text-white hover:text-amber-600 transition" title="お気に入り">
+                <button id="modal-flower-fav-btn" class="p-2 text-xl text-white hover:text-amber-600 transition" title="お気に入り" aria-label="お気に入り" aria-pressed="false">
                     ★
                 </button>
             </div>
@@ -624,18 +635,18 @@
                 </div>
 
                 <div class="pt-2 border-t border-slate-800 space-y-2">
-                    <label class="text-[13px] font-bold text-slate-300 block text-center">発注基数を入力</label>
+                    <label for="modal-qty-input" class="text-[13px] font-bold text-slate-300 block text-center">発注基数を入力</label>
                     <!-- ±10, ±5 クイック調整ボタン -->
                     <div class="grid grid-cols-4 gap-1.5 px-2">
-                        <button type="button" class="modal-qty-adjust py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-rose-300 active:scale-95 transition" data-delta="-10">-10</button>
-                        <button type="button" class="modal-qty-adjust py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-rose-300 active:scale-95 transition" data-delta="-5">-5</button>
+                        <button type="button" class="modal-qty-adjust py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-rose-600 active:scale-95 transition" data-delta="-10">-10</button>
+                        <button type="button" class="modal-qty-adjust py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-rose-600 active:scale-95 transition" data-delta="-5">-5</button>
                         <button type="button" class="modal-qty-adjust py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-cyan-300 active:scale-95 transition" data-delta="5">+5</button>
                         <button type="button" class="modal-qty-adjust py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-cyan-300 active:scale-95 transition" data-delta="10">+10</button>
                     </div>
                     <div class="flex items-center justify-center gap-2">
                         <button id="modal-btn-qty-minus" type="button" class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 text-lg font-bold active:scale-95 transition">-</button>
                         <div class="flex items-center gap-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5">
-                            <input type="number" id="modal-qty-input" value="1" min="1" max="999" class="w-14 text-center text-xl font-black bg-transparent text-white outline-none">
+                            <input type="number" id="modal-qty-input" value="1" min="1" max="999" class="w-14 text-center text-xl font-black bg-transparent text-white outline-none focus:ring-2 focus:ring-indigo-500 rounded-md">
                             <span class="text-xs font-bold text-white">基</span>
                         </div>
                         <button id="modal-btn-qty-plus" type="button" class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 text-lg font-bold active:scale-95 transition">+</button>
@@ -643,7 +654,7 @@
                     </div>
 
                     <button id="modal-btn-add-cart" class="w-full py-3 bg-cyan-600 hover:bg-cyan-500 text-[#ffffff] font-extrabold text-xs rounded-xl shadow-lg transition active:scale-95 flex items-center justify-center gap-1.5 mt-2">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                        <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                         <span>この供花をリストへ追加</span>
                     </button>
                 </div>
@@ -656,7 +667,7 @@
     </div>
 
     <!-- 共通アラートモーダル -->
-    <div id="alert-modal" class="modal" style="z-index: 150;">
+    <div id="alert-modal" class="modal" role="dialog" aria-modal="true" style="z-index: 150;">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-xs p-5 shadow-2xl text-center space-y-3">
             <h3 id="alert-modal-title" class="text-sm font-bold text-white">通知</h3>
             <p id="alert-modal-desc" class="text-xs text-slate-300 leading-relaxed"></p>
@@ -665,7 +676,7 @@
     </div>
 
     <!-- 共通確認モーダル -->
-    <div id="confirm-modal" class="modal" style="z-index: 150;">
+    <div id="confirm-modal" class="modal" role="dialog" aria-modal="true" style="z-index: 150;">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-xs p-5 shadow-2xl text-center space-y-3">
             <h3 id="confirm-modal-title" class="text-sm font-bold text-white">確認</h3>
             <p id="confirm-modal-desc" class="text-xs text-slate-300 leading-relaxed"></p>
@@ -677,7 +688,7 @@
     </div>
 
     <!-- メニュー・設定モーダル -->
-    <div id="menu-modal" class="modal">
+    <div id="menu-modal" class="modal" role="dialog" aria-modal="true">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-5 shadow-2xl relative space-y-3">
             <div class="flex justify-between items-center border-b border-slate-800 pb-2">
                 <h3 id="menu-modal-title" class="text-sm font-bold text-white select-none">メニュー＆管理</h3>
@@ -712,7 +723,7 @@
     </div>
 
     <!-- 端末登録情報 管理モーダル -->
-    <div id="local-data-manage-modal" class="modal">
+    <div id="local-data-manage-modal" class="modal" role="dialog" aria-modal="true">
         <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-sm p-4 shadow-2xl flex flex-col max-h-[94vh] space-y-3">
             <div class="flex justify-between items-center border-b border-slate-800 pb-2 shrink-0">
                 <h3 class="text-sm font-black text-white flex items-center gap-1.5">
@@ -734,7 +745,7 @@
     </div>
 
     <!-- 新規供花 登録・申請モーダル -->
-    <div id="register-flower-modal" class="modal">
+    <div id="register-flower-modal" class="modal" role="dialog" aria-modal="true">
         <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-sm p-4 shadow-2xl flex flex-col max-h-[92vh] space-y-2.5">
             <div class="flex justify-between items-center border-b border-slate-800 pb-2 shrink-0">
                 <h3 class="text-sm font-black text-white flex items-center gap-1.5">
@@ -747,7 +758,7 @@
                 <div class="space-y-2">
                     <div>
                         <div class="flex justify-between items-center mb-0.5">
-                            <label class="font-bold text-[13px] text-amber-700">葬儀社 <span class="text-rose-400">*</span></label>
+                            <label for="reg-company" class="font-bold text-[13px] text-amber-700">葬儀社 <span class="text-rose-600">*</span></label>
                             <button type="button" id="btn-reg-add-new-company" class="text-[12px] text-blue-600 hover:text-white font-bold">＋葬儀社を追加</button>
                         </div>
                         <div class="flex gap-1.5">
@@ -758,7 +769,7 @@
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label class="block font-bold text-[13px] text-cyan-300 mb-0.5">対象拠点 <span class="text-rose-400">*</span></label>
+                            <label for="reg-branch" class="block font-bold text-[13px] text-cyan-300 mb-0.5">対象拠点 <span class="text-rose-600">*</span></label>
                             <select id="reg-branch" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-white font-bold outline-none text-xs">
                                 <option value="all">全体 (全拠点)</option>
                                 <option value="honten">本店</option>
@@ -770,7 +781,7 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block font-bold text-[13px] text-slate-300 mb-0.5">カテゴリ種別 <span class="text-rose-400">*</span></label>
+                            <label for="reg-category" class="block font-bold text-[13px] text-slate-300 mb-0.5">カテゴリ種別 <span class="text-rose-600">*</span></label>
                             <select id="reg-category" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-white font-bold outline-none text-xs">
                                 <option value="general">一般供花</option>
                                 <option value="family">家族花</option>
@@ -783,23 +794,23 @@
 
                 <div class="grid grid-cols-2 gap-2">
                     <div>
-                        <label class="block font-bold text-[13px] text-white mb-0.5">供花型番 <span class="text-[13px] text-white">(任意)</span></label>
+                        <label for="reg-code" class="block font-bold text-[13px] text-white mb-0.5">供花型番 <span class="text-[13px] text-white">(任意)</span></label>
                         <input type="text" id="reg-code" placeholder="例: AY-2001" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-white font-mono font-bold outline-none placeholder:text-slate-600">
                     </div>
                     <div>
-                        <label class="block font-bold text-[13px] text-amber-700 mb-0.5">税別金額 (円) <span class="text-rose-400">*</span></label>
-                        <input type="number" id="reg-price" placeholder="例: 20000" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-white font-bold outline-none placeholder:text-slate-600">
+                        <label for="reg-price" class="block font-bold text-[13px] text-amber-700 mb-0.5">税別金額 (円) <span class="text-rose-600">*</span></label>
+                        <input type="number" id="reg-price" required placeholder="例: 20000" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-white font-bold outline-none placeholder:text-slate-600">
                     </div>
                 </div>
 
                 <div>
                     <div class="flex items-center justify-between mb-0.5">
-                        <label class="font-bold text-[13px] text-slate-200">供花名称 <span class="text-rose-400">*</span></label>
+                        <label for="reg-name-select" class="font-bold text-[13px] text-slate-200">供花名称 <span class="text-rose-600">*</span></label>
                         <label class="flex items-center gap-1.5 cursor-pointer text-[12px] font-bold text-slate-300">
                             <input type="checkbox" id="reg-name-free-chk" class="accent-indigo-500 w-4 h-4"> 自由入力
                         </label>
                     </div>
-                    <input type="text" id="reg-name" placeholder="供花名称を自由に入力" class="hidden w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-white font-bold outline-none placeholder:text-slate-600">
+                    <input type="text" id="reg-name" required placeholder="供花名称を自由に入力" class="hidden w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-white font-bold outline-none placeholder:text-slate-600">
                     <select id="reg-name-select" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-white font-bold outline-none text-xs">
                         <option value="洋花">洋花</option>
                         <option value="ミックス">ミックス</option>
@@ -812,14 +823,14 @@
 
                 <div class="grid grid-cols-2 gap-2">
                     <div>
-                        <label class="block font-bold text-[13px] text-slate-300 mb-0.5">高さ <span class="text-rose-400">*</span></label>
+                        <label for="reg-height" class="block font-bold text-[13px] text-slate-300 mb-0.5">高さ <span class="text-rose-600">*</span></label>
                         <div class="relative">
-                            <input type="text" id="reg-height" placeholder="例: 70" inputmode="decimal" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 pr-10 text-white font-bold outline-none placeholder:text-slate-600">
+                            <input type="text" id="reg-height" required placeholder="例: 70" inputmode="decimal" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 pr-10 text-white font-bold outline-none placeholder:text-slate-600">
                             <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[13px] font-black text-cyan-300 pointer-events-none">cm</span>
                         </div>
                     </div>
                     <div>
-                        <label class="block font-bold text-[13px] text-white mb-0.5">幅 <span class="text-[13px] text-white">(任意)</span></label>
+                        <label for="reg-width" class="block font-bold text-[13px] text-white mb-0.5">幅 <span class="text-[13px] text-white">(任意)</span></label>
                         <div class="relative">
                             <input type="text" id="reg-width" placeholder="例: W60" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 pr-10 text-white font-bold outline-none placeholder:text-slate-600">
                             <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[13px] font-black text-cyan-300 pointer-events-none">cm</span>
@@ -848,7 +859,7 @@
                 </div>
 
                 <div class="pt-1">
-                    <label class="block font-bold text-[13px] text-white mb-0.5">その他花材・備考 <span class="text-[13px] text-white">(任意)</span></label>
+                    <label for="reg-materials-extra" class="block font-bold text-[13px] text-white mb-0.5">その他花材・備考 <span class="text-[13px] text-white">(任意)</span></label>
                     <textarea id="reg-materials-extra" rows="2" placeholder="季節の枝物、名札仕様、特記事項など" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-white text-xs outline-none placeholder:text-slate-600"></textarea>
                 </div>
             </div>
@@ -878,7 +889,7 @@
     </div>
 
     <!-- 新規葬儀社 追加モーダル（最前面表示） -->
-    <div id="add-company-modal" class="modal" style="z-index: 130;">
+    <div id="add-company-modal" class="modal" role="dialog" aria-modal="true" style="z-index: 130;">
         <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-xs p-5 shadow-2xl space-y-3">
             <div class="flex justify-between items-center border-b border-slate-800 pb-2">
                 <h3 class="text-sm font-black text-white flex items-center gap-1.5">
@@ -887,8 +898,8 @@
                 <button type="button" class="close-modal-btn text-white hover:text-white p-1 text-sm font-bold">✕</button>
             </div>
             <div class="space-y-2 text-xs">
-                <label class="block font-bold text-[13px] text-amber-700">葬儀社名 <span class="text-rose-400">*</span></label>
-                <input type="text" id="new-company-name-input" placeholder="例: ○○セレモニー" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl p-2.5 text-white font-bold outline-none placeholder:text-slate-600">
+                <label for="new-company-name-input" class="block font-bold text-[13px] text-amber-700">葬儀社名 <span class="text-rose-600">*</span></label>
+                <input type="text" id="new-company-name-input" required placeholder="例: ○○セレモニー" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl p-2.5 text-white font-bold outline-none placeholder:text-slate-600">
                 <p class="text-[12px] text-white leading-relaxed">
                     ※末尾の「様」は自動で付与されるため社名のみ入力してください。登録後は端末に保存され、続けて供花を登録できます。
                 </p>
@@ -901,7 +912,7 @@
     </div>
 
     <!-- 管理者認可・インポートモーダル -->
-    <div id="admin-modal" class="modal">
+    <div id="admin-modal" class="modal" role="dialog" aria-modal="true">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-4 shadow-2xl space-y-3">
             <div class="flex justify-between items-center border-b border-slate-800 pb-2">
                 <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
@@ -911,7 +922,7 @@
             </div>
             
             <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800 space-y-1.5 text-left">
-                <label class="text-[13px] font-bold text-white block">🌐 連携GAS WebApp URL</label>
+                <label for="setting-gas-url" class="text-[13px] font-bold text-white block">🌐 連携GAS WebApp URL</label>
                 <input type="url" id="setting-gas-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-white font-mono text-[12px] outline-none focus:border-indigo-500">
                 <div class="flex justify-between items-center pt-1">
                     <span class="text-[13px] text-white">スプレッドシート連携用API</span>
@@ -923,7 +934,7 @@
                 現場スタッフから共有された「供花申請JSON」の手動マージや、全データのバックアップも可能です。
             </p>
 
-            <textarea id="admin-json-input" rows="3" placeholder="申請JSONテキストを貼り付け..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-xs font-mono text-slate-200 outline-none"></textarea>
+            <textarea id="admin-json-input" aria-label="申請JSONを貼り付け" rows="3" placeholder="申請JSONテキストを貼り付け..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-xs font-mono text-slate-200 outline-none"></textarea>
 
             <div class="space-y-2">
                 <button id="btn-admin-apply-json" class="w-full py-2.5 bg-cyan-600 hover:bg-cyan-500 text-[#ffffff] font-bold rounded-xl text-xs shadow transition active:scale-95">
@@ -939,7 +950,7 @@
     </div>
 
     <!-- ツール説明モーダル -->
-    <div id="updates-modal" class="modal">
+    <div id="updates-modal" class="modal" role="dialog" aria-modal="true">
         <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-sm p-5 shadow-2xl space-y-3 flex flex-col max-h-[94vh]">
             <div class="flex justify-between items-center border-b border-slate-800 pb-2 shrink-0">
                 <h3 class="text-sm font-black text-white flex items-center gap-1.5">
@@ -982,7 +993,7 @@
     </div>
 
     <!-- 更新履歴モーダル -->
-    <div id="changelog-modal" class="modal">
+    <div id="changelog-modal" class="modal" role="dialog" aria-modal="true">
         <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-sm p-5 shadow-2xl space-y-3 flex flex-col max-h-[94vh]">
             <div class="flex justify-between items-center border-b border-slate-800 pb-2 shrink-0">
                 <h3 class="text-sm font-black text-white flex items-center gap-1.5">
@@ -1010,7 +1021,7 @@
     </div>
 
     <!-- クレジットモーダル -->
-    <div id="credits-modal" class="modal">
+    <div id="credits-modal" class="modal" role="dialog" aria-modal="true">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-5 shadow-2xl text-center space-y-3">
             <div class="w-12 h-12 bg-indigo-600 rounded-2xl mx-auto flex items-center justify-center shadow-lg text-[#ffffff] font-black text-xl">
                 🌸
@@ -1149,6 +1160,8 @@
 
             const syncIcon = document.getElementById('sync-icon');
             if (syncIcon) syncIcon.classList.add('animate-spin');
+            const syncStatus = document.getElementById('db-sync-status');
+            if (syncStatus) syncStatus.textContent = 'データベース取得中';
 
             try {
                 const fetchUrl = gasUrl + (gasUrl.includes('?') ? '&' : '?') + 't=' + Date.now();
@@ -1176,6 +1189,7 @@
                 renderFavorites();
                 updateCartUI();
 
+                if (syncStatus) syncStatus.textContent = `データベースを取得しました（供花${flowerCount}件・葬儀社${companyCount}件）`;
                 if (!silent) {
                     showAlertModal(`最新データベースを取得しました！
 ・供花データ: ${flowerCount}件
@@ -1183,6 +1197,7 @@
                 }
             } catch (err) {
                 console.error(err);
+                if (syncStatus) syncStatus.textContent = 'データベースの取得に失敗しました';
                 if (!silent) {
                     showAlertModal(`データベースの取得に失敗しました。
 通信環境またはGASのURL設定・アクセス権限を確認してください。`, '取得エラー');
@@ -1230,8 +1245,10 @@
             document.querySelectorAll('.cat-btn').forEach(b => {
                 if (b.getAttribute('data-cat') === 'general') {
                     b.className = 'cat-btn h-11 rounded-lg text-sm font-bold flex items-center justify-center transition-colors bg-indigo-600 text-[#ffffff] shadow-sm';
+                    b.setAttribute('aria-pressed', 'true');
                 } else {
                     b.className = 'cat-btn h-11 rounded-lg text-sm font-bold flex items-center justify-center transition-colors bg-slate-800 text-slate-300 hover:bg-slate-700';
+                    b.setAttribute('aria-pressed', 'false');
                 }
             });
 
@@ -1291,7 +1308,7 @@
                 list.innerHTML = comps.slice(0, 30).map(c => {
                     const cName = c.name.replace(/様+$/, '') + ' 様';
                     return `
-                    <div class="p-2.5 rounded-lg text-[13px] cursor-pointer bg-slate-900 hover:bg-slate-850 text-slate-200 transition select-none" onclick="selectCompany('${c.id}')">
+                    <div class="p-2.5 rounded-lg text-[13px] cursor-pointer bg-slate-900 hover:bg-slate-850 text-slate-200 transition select-none" tabindex="0" role="button" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="selectCompany('${c.id}')">
                         <span class="break-all block">${cName}</span>
                     </div>`;
                 }).join('');
@@ -1325,6 +1342,7 @@
             document.querySelectorAll('.sogisha-cat-btn').forEach(b => {
                 const active = b.getAttribute('data-cat') === 'general';
                 b.className = 'sogisha-cat-btn h-11 rounded-lg text-sm font-bold flex items-center justify-center transition-colors ' + (active ? 'bg-indigo-600 text-[#ffffff] shadow-sm' : 'bg-slate-800 text-slate-300 hover:bg-slate-700');
+                b.setAttribute('aria-pressed', active ? 'true' : 'false');
             });
         }
 
@@ -1372,7 +1390,7 @@
                 const isSel = state.activeFilter.company === c.id;
                 const cName = c.name.replace(/様+$/, '') + ' 様';
                 return `
-                    <div class="flex items-center justify-between p-2 rounded-lg text-[12px] cursor-pointer transition select-none ${isSel ? 'bg-indigo-950 text-white font-bold border border-indigo-500/50' : 'bg-slate-900 hover:bg-slate-850 text-slate-200'}" onclick="selectCompany('${c.id}');">
+                    <div class="flex items-center justify-between p-2 rounded-lg text-[12px] cursor-pointer transition select-none ${isSel ? 'bg-indigo-950 text-white font-bold border border-indigo-500/50' : 'bg-slate-900 hover:bg-slate-850 text-slate-200'}" tabindex="0" role="button" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="selectCompany('${c.id}');">
                         <div class="flex items-center gap-1.5 min-w-0 pr-1">
                             <button type="button" onclick="toggleCompanyFav('${c.id}', event)" class="text-sm shrink-0 ${isFav ? 'text-amber-600' : 'text-slate-600 hover:text-white'}" title="お気に入り登録/解除">
                                 ${isFav ? '★' : '☆'}
@@ -1388,12 +1406,15 @@
         function toggleCompanyAccordion() {
             const menu = document.getElementById('company-accordion-menu');
             const arrow = document.getElementById('comp-accordion-arrow');
+            const accBtn = document.getElementById('btn-toggle-comp-accordion');
+            if (accBtn) accBtn.setAttribute('aria-controls', 'company-accordion-menu');
             if (!menu) return;
             const isHidden = menu.classList.contains('hidden');
             if (isHidden) {
                 renderCompanyAccordionList();
                 menu.classList.remove('hidden');
                 if (arrow) arrow.textContent = '▲';
+                if (accBtn) accBtn.setAttribute('aria-expanded', 'true');
             } else {
                 closeCompanyAccordion();
             }
@@ -1402,8 +1423,10 @@
         function closeCompanyAccordion() {
             const menu = document.getElementById('company-accordion-menu');
             const arrow = document.getElementById('comp-accordion-arrow');
+            const accBtn = document.getElementById('btn-toggle-comp-accordion');
             if (menu) menu.classList.add('hidden');
             if (arrow) arrow.textContent = '▼';
+            if (accBtn) accBtn.setAttribute('aria-expanded', 'false');
         }
 
         function renderCompanyModalList() {
@@ -1438,7 +1461,7 @@
                 const isSel = state.activeFilter.company === c.id;
                 const cName = c.name.replace(/様+$/, '') + ' 様';
                 return `
-                    <div class="flex items-center justify-between p-3 rounded-2xl border cursor-pointer transition select-none ${isSel ? 'bg-indigo-950/70 border-indigo-500 text-white' : 'bg-slate-950 border-slate-800 text-slate-200 hover:border-slate-700'}" onclick="selectCompany('${c.id}'); closeModal('company-search-modal');">
+                    <div class="flex items-center justify-between p-3 rounded-2xl border cursor-pointer transition select-none ${isSel ? 'bg-indigo-950/70 border-indigo-500 text-white' : 'bg-slate-950 border-slate-800 text-slate-200 hover:border-slate-700'}" tabindex="0" role="button" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="selectCompany('${c.id}'); closeModal('company-search-modal');">
                         <div class="flex items-center gap-2 min-w-0 pr-2">
                             <span class="text-xs font-black break-all">${cName}</span>
                             ${isSel ? '<span class="text-[13px] bg-indigo-500 text-[#ffffff] font-black px-1.5 py-0.2 rounded shrink-0">選択中</span>' : ''}
@@ -1865,7 +1888,7 @@
             });
 
             if (filtered.length === 0) {
-                list.innerHTML = `<div class="bg-slate-900/60 border border-slate-800 rounded-xl p-6 text-center text-xs text-white">条件に一致する供花が見つかりませんでした</div>`;
+                list.innerHTML = `<li class="bg-slate-900/60 border border-slate-800 rounded-xl p-6 text-center text-xs text-white">条件に一致する供花が見つかりませんでした</li>`;
                 return;
             }
 
@@ -1910,7 +1933,7 @@
                 }
 
                 return `
-                    <div class="bg-slate-900 border border-slate-800 rounded-xl shadow-sm select-none overflow-hidden">
+                    <li class="bg-slate-900 border border-slate-800 rounded-xl shadow-sm select-none overflow-hidden">
                         <div class="px-3 py-3">
                             <div class="flex items-center gap-2">
                                 <button type="button" onclick="toggleCardAccordion('exp-${fIdx}')" class="flex-1 min-w-0 text-left active:opacity-70 transition">
@@ -1928,7 +1951,7 @@
                             </div>
                             <button type="button" onclick="toggleCardAccordion('exp-${fIdx}')" class="w-full flex items-center gap-2 mt-1.5 text-left active:opacity-70 transition">
                                 ${item.code ? `<span class="text-[12px] font-mono font-bold text-slate-200 bg-slate-800 border border-slate-600 px-1.5 py-0.5 rounded shrink-0">${item.code}</span>` : ''}
-                                <span class="font-black text-white text-[13px]">¥${priceEx} <span class="text-[12px] text-white font-normal">(込 ¥${priceIn})</span></span>
+                                <span class="font-black text-white text-[13px] tnum">¥${priceEx} <span class="text-[12px] text-white font-normal">(込 ¥${priceIn})</span></span>
                                 <span class="text-[12px] text-white font-bold font-mono ml-auto shrink-0">${item.height || ''}</span>
                             </button>
                         </div>
@@ -1938,17 +1961,17 @@
                                 <span class="text-[12px] font-bold text-white block mb-1">数量をまとめて増減:</span>
                                 <div class="grid grid-cols-3 gap-2">
                                     <div class="flex items-center border border-slate-600 rounded-xl overflow-hidden bg-slate-800">
-                                        <button type="button" onclick="cardQtyStep(${fIdx}, -10)" class="flex-1 h-10 text-base font-black text-rose-300 active:bg-slate-700">−</button>
+                                        <button type="button" onclick="cardQtyStep(${fIdx}, -10)" class="flex-1 h-10 text-base font-black text-rose-600 active:bg-slate-700">−</button>
                                         <span class="w-7 text-center font-black text-slate-100 text-[13px]">10</span>
                                         <button type="button" onclick="cardQtyStep(${fIdx}, 10)" class="flex-1 h-10 text-base font-black text-slate-100 active:bg-slate-700">＋</button>
                                     </div>
                                     <div class="flex items-center border border-slate-600 rounded-xl overflow-hidden bg-slate-800">
-                                        <button type="button" onclick="cardQtyStep(${fIdx}, -50)" class="flex-1 h-10 text-base font-black text-rose-300 active:bg-slate-700">−</button>
+                                        <button type="button" onclick="cardQtyStep(${fIdx}, -50)" class="flex-1 h-10 text-base font-black text-rose-600 active:bg-slate-700">−</button>
                                         <span class="w-7 text-center font-black text-slate-100 text-[13px]">50</span>
                                         <button type="button" onclick="cardQtyStep(${fIdx}, 50)" class="flex-1 h-10 text-base font-black text-slate-100 active:bg-slate-700">＋</button>
                                     </div>
                                     <div class="flex items-center border border-slate-600 rounded-xl overflow-hidden bg-slate-800">
-                                        <button type="button" onclick="cardQtyStep(${fIdx}, -100)" class="flex-1 h-10 text-base font-black text-rose-300 active:bg-slate-700">−</button>
+                                        <button type="button" onclick="cardQtyStep(${fIdx}, -100)" class="flex-1 h-10 text-base font-black text-rose-600 active:bg-slate-700">−</button>
                                         <span class="w-7 text-center font-black text-slate-100 text-[13px]">100</span>
                                         <button type="button" onclick="cardQtyStep(${fIdx}, 100)" class="flex-1 h-10 text-base font-black text-slate-100 active:bg-slate-700">＋</button>
                                     </div>
@@ -1974,7 +1997,7 @@
                                 ${renderMaterialCodeBadgeHtml(ptText || '個別指定なし')}
                             </div>` : ''}
                         </div>
-                    </div>
+                    </li>
                 `;
             }).join('');
         }
@@ -1996,6 +2019,7 @@
             favBtn.className = state.favorites.includes(item.id) 
                 ? 'p-2 text-xl text-amber-600 transition' 
                 : 'p-2 text-xl text-white hover:text-amber-600 transition';
+            favBtn.setAttribute('aria-pressed', state.favorites.includes(item.id) ? 'true' : 'false');
 
             const ptsContainer = document.getElementById('modal-flower-points');
             const isFamilyOrChiefFlower = isFamilyOrChief(item);
@@ -2042,6 +2066,7 @@
             if (state.selectedFlower && state.selectedFlower.id === flowerId) {
                 const favBtn = document.getElementById('modal-flower-fav-btn');
                 favBtn.className = state.favorites.includes(flowerId) ? 'p-2 text-xl text-amber-600 transition' : 'p-2 text-xl text-white transition';
+                favBtn.setAttribute('aria-pressed', state.favorites.includes(flowerId) ? 'true' : 'false');
             }
         };
 
@@ -2136,7 +2161,7 @@
                 const colors = detectFlowerColors(f);
                 const colorBadge = renderColorChipsHtml(colors);
                 return `
-                    <div class="flex items-center justify-between bg-slate-950 border border-slate-800 p-2.5 rounded-xl cursor-pointer hover:border-indigo-500/50" onclick="openFlowerDetail('${f.id}')">
+                    <li class="flex items-center justify-between bg-slate-950 border border-slate-800 p-2.5 rounded-xl cursor-pointer hover:border-indigo-500/50" tabindex="0" role="button" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="openFlowerDetail('${f.id}')">
                         <div class="flex-1 min-w-0 pr-2">
                             <span class="text-[12px] font-mono font-bold text-cyan-400">${f.code}</span>
                             <div class="flex items-center gap-1">
@@ -2145,10 +2170,10 @@
                             </div>
                         </div>
                         <div class="text-right flex items-center gap-2 shrink-0">
-                            <span class="text-xs font-mono font-bold text-amber-700">¥${f.price.toLocaleString()}</span>
-                            <button onclick="event.stopPropagation(); toggleFavorite('${f.id}')" class="text-amber-600 p-1">★</button>
+                            <span class="text-xs font-mono font-bold text-amber-700 tnum">¥${f.price.toLocaleString()}</span>
+                            <button onclick="event.stopPropagation(); toggleFavorite('${f.id}')" class="text-amber-600 p-1" aria-label="お気に入り解除">★</button>
                         </div>
-                    </div>
+                    </li>
                 `;
             }).join('');
         }
@@ -2205,13 +2230,13 @@
             list.innerHTML = state.favoriteProjects.map((p, idx) => {
                 const totalStands = p.cart.reduce((sum, c) => sum + c.qty, 0);
                 return `
-                    <div class="bg-slate-950/90 border border-slate-800 hover:border-amber-500/50 p-1.5 rounded-lg flex items-center justify-between gap-1 transition cursor-pointer select-none active:scale-[0.98]" onclick="loadFavoriteProjectItem(${idx})">
+                    <li class="bg-slate-950/90 border border-slate-800 hover:border-amber-500/50 p-1.5 rounded-lg flex items-center justify-between gap-1 transition cursor-pointer select-none active:scale-[0.98]" tabindex="0" role="button" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="loadFavoriteProjectItem(${idx})">
                         <div class="flex-1 min-w-0 pr-1">
                             <span class="text-[12px] font-bold text-white block break-all">${p.title}</span>
                             <span class="text-[13px] text-white font-mono block truncate">${p.date} (${totalStands}基)</span>
                         </div>
-                        <button type="button" onclick="event.stopPropagation(); deleteFavoriteProjectItem(${idx})" class="p-1 text-white hover:text-rose-400 shrink-0 text-xs font-bold">✕</button>
-                    </div>
+                        <button type="button" onclick="event.stopPropagation(); deleteFavoriteProjectItem(${idx})" class="p-1 text-white hover:text-rose-600 shrink-0 text-xs font-bold">✕</button>
+                    </li>
                 `;
             }).join('');
         }
@@ -2255,13 +2280,13 @@
             list.innerHTML = state.history.map((h, idx) => {
                 const totalStands = h.cart.reduce((sum, c) => sum + c.qty, 0);
                 return `
-                    <div class="bg-slate-950/90 border border-slate-800 hover:border-cyan-500/50 p-1.5 rounded-lg flex items-center justify-between gap-1 transition cursor-pointer select-none active:scale-[0.98]" onclick="loadHistoryItem(${idx})">
+                    <li class="bg-slate-950/90 border border-slate-800 hover:border-cyan-500/50 p-1.5 rounded-lg flex items-center justify-between gap-1 transition cursor-pointer select-none active:scale-[0.98]" tabindex="0" role="button" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="loadHistoryItem(${idx})">
                         <div class="flex-1 min-w-0 pr-1">
                             <span class="text-[12px] font-bold text-white block break-all">${h.title || '無題の施工'}</span>
                             <span class="text-[13px] text-white font-mono block truncate">${h.date} (${totalStands}基)</span>
                         </div>
-                        <button type="button" onclick="event.stopPropagation(); deleteHistoryItem(${idx})" class="p-1 text-white hover:text-rose-400 shrink-0 text-xs font-bold">✕</button>
-                    </div>
+                        <button type="button" onclick="event.stopPropagation(); deleteHistoryItem(${idx})" class="p-1 text-white hover:text-rose-600 shrink-0 text-xs font-bold">✕</button>
+                    </li>
                 `;
             }).join('');
         }
@@ -2419,12 +2444,18 @@
             const segS = document.getElementById('btn-select-sogisha');
             if (youkaenPanel) youkaenPanel.classList.toggle('hidden', !isYoukaen);
             if (sogishaPanel) sogishaPanel.classList.toggle('hidden', isYoukaen);
-            if (segY) segY.className = isYoukaen
-                ? 'py-3 px-3 rounded-xl bg-indigo-600 text-[#ffffff] font-black shadow transition active:scale-95'
-                : 'py-3 px-3 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 font-black shadow-sm transition active:scale-95';
-            if (segS) segS.className = !isYoukaen
-                ? 'py-3 px-3 rounded-xl bg-indigo-600 text-[#ffffff] font-black shadow transition active:scale-95'
-                : 'py-3 px-3 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 font-black shadow-sm transition active:scale-95';
+            if (segY) {
+                segY.className = isYoukaen
+                    ? 'py-3 px-3 rounded-xl bg-indigo-600 text-[#ffffff] font-black shadow transition active:scale-95'
+                    : 'py-3 px-3 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 font-black shadow-sm transition active:scale-95';
+                segY.setAttribute('aria-pressed', isYoukaen ? 'true' : 'false');
+            }
+            if (segS) {
+                segS.className = !isYoukaen
+                    ? 'py-3 px-3 rounded-xl bg-indigo-600 text-[#ffffff] font-black shadow transition active:scale-95'
+                    : 'py-3 px-3 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 font-black shadow-sm transition active:scale-95';
+                segS.setAttribute('aria-pressed', !isYoukaen ? 'true' : 'false');
+            }
         };
 
         function updateCartUI() {
@@ -2517,7 +2548,7 @@
                                 <span class="w-6 text-center text-xs font-black text-white">${cartItem.qty}</span>
                                 <button onclick="updateCartQty(${idx}, 1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold active:scale-95 transition">+</button>
 
-                                <button onclick="removeCartItem(${idx})" class="p-1 text-white hover:text-rose-400 ml-0.5">✕</button>
+                                <button onclick="removeCartItem(${idx})" class="p-1 text-white hover:text-rose-600 ml-0.5">✕</button>
                             </div>
                         </div>
 
@@ -3113,8 +3144,10 @@
                     state.activeFilter.category = cat;
                     document.querySelectorAll('.cat-btn').forEach(b => {
                         b.className = 'cat-btn h-11 rounded-lg text-sm font-bold flex items-center justify-center transition-colors bg-slate-800 text-slate-300 hover:bg-slate-700';
+                        b.setAttribute('aria-pressed', 'false');
                     });
                     e.currentTarget.className = 'cat-btn h-11 rounded-lg text-sm font-bold flex items-center justify-center transition-colors bg-indigo-600 text-[#ffffff] shadow-sm';
+                    e.currentTarget.setAttribute('aria-pressed', 'true');
                     renderFlowerCards();
                 });
             });
@@ -3177,6 +3210,7 @@
                     document.querySelectorAll('.sogisha-cat-btn').forEach(b => {
                         const active = b === btn;
                         b.className = 'sogisha-cat-btn h-11 rounded-lg text-sm font-bold flex items-center justify-center transition-colors ' + (active ? 'bg-indigo-600 text-[#ffffff] shadow-sm' : 'bg-slate-800 text-slate-300 hover:bg-slate-700');
+                        b.setAttribute('aria-pressed', active ? 'true' : 'false');
                     });
                     renderFlowerCards();
                 });
@@ -3387,12 +3421,16 @@
                 state.summaryTab = 'points';
                 tabPtBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-black bg-indigo-600 text-[#ffffff] shadow transition';
                 tabMatBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold text-white hover:text-slate-200 transition';
+                tabPtBtn.setAttribute('aria-pressed', 'true');
+                tabMatBtn.setAttribute('aria-pressed', 'false');
                 updateCartUI();
             });
             tabMatBtn?.addEventListener('click', () => {
                 state.summaryTab = 'materials';
                 tabMatBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-black bg-indigo-600 text-[#ffffff] shadow transition';
                 tabPtBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold text-white hover:text-slate-200 transition';
+                tabMatBtn.setAttribute('aria-pressed', 'true');
+                tabPtBtn.setAttribute('aria-pressed', 'false');
                 updateCartUI();
             });
 
@@ -3608,9 +3646,11 @@
                 const rawName = (inp?.value || '').trim();
                 const cleanName = rawName.replace(/様+$/, '').trim();
                 if (!cleanName) {
+                    setFieldError(inp, '葬儀社名を入力してください。');
                     showAlertModal('葬儀社名を入力してください。', '入力不足');
                     return;
                 }
+                clearFieldError(inp);
 
                 const existing = getAllCompanies(true).find(c => c.name.replace(/様+$/, '').trim() === cleanName);
                 let targetId = '';
@@ -3817,7 +3857,7 @@
             const hasColor = item.colors && item.colors.length > 0;
             const fixedColor = item.fixedColor || '';
             const colorSelect = hasColor
-                ? `<select onchange="adjustColorSelectWidth(this)" class="${typeClass}-color bg-slate-900 border border-slate-700 text-white rounded px-1 py-1 text-xs outline-none w-[52px] shrink-0 truncate transition-all">
+                ? `<select onchange="adjustColorSelectWidth(this)" aria-label="${item.name}の色" class="${typeClass}-color bg-slate-900 border border-slate-700 text-white rounded px-1 py-1 text-xs outline-none w-[52px] shrink-0 truncate transition-colors">
                     ${item.colors.map(c => `<option value="${c}">${c}</option>`).join('')}
                    </select>`
                 : (fixedColor
@@ -3843,7 +3883,7 @@
                     <div class="flex items-center gap-1.5 shrink-0">
                         ${colorSelect}
                         <div class="flex items-center gap-0.5">
-                            <input type="number" min="0" placeholder="0" data-name="${item.name}" class="${typeClass}-qty w-11 text-center bg-slate-900 border border-slate-700 text-cyan-300 font-bold rounded py-1 text-xs outline-none focus:border-cyan-500">
+                            <input type="number" min="0" placeholder="0" data-name="${item.name}" aria-label="${item.name}の本数" class="${typeClass}-qty w-11 text-center bg-slate-900 border border-slate-700 text-cyan-300 font-bold rounded py-1 text-xs outline-none focus:border-cyan-500">
                             <span class="text-[12px] text-white font-mono">本</span>
                         </div>
                     </div>
@@ -3951,6 +3991,28 @@
             }
         }
 
+        // 入力欄の直下にエラーを表示し、欄と関連付ける（aria-invalid / aria-describedby）
+        function setFieldError(input, msg) {
+            if (!input) return;
+            clearFieldError(input);
+            input.setAttribute('aria-invalid', 'true');
+            const err = document.createElement('p');
+            err.className = 'field-error text-[12px] font-bold mt-1';
+            err.style.color = '#e11d48';
+            err.id = input.id + '-error';
+            err.textContent = msg;
+            input.setAttribute('aria-describedby', err.id);
+            input.insertAdjacentElement('afterend', err);
+            input.addEventListener('input', () => clearFieldError(input), { once: true });
+        }
+        function clearFieldError(input) {
+            if (!input) return;
+            input.removeAttribute('aria-invalid');
+            input.removeAttribute('aria-describedby');
+            const err = document.getElementById(input.id + '-error');
+            if (err) err.remove();
+        }
+
         function buildFlowerFromRegisterForm() {
             const companySel = document.getElementById('reg-company');
             const company = companySel?.value || 'all';
@@ -3969,15 +4031,24 @@
             const width = document.getElementById('reg-width')?.value.trim() || '';
             const extraMat = document.getElementById('reg-materials-extra')?.value.trim() || '';
 
+            const nameInput = document.getElementById('reg-name');
+            const priceInput = document.getElementById('reg-price');
+            const heightInput = document.getElementById('reg-height');
+            clearFieldError(nameInput);
+            clearFieldError(priceInput);
+            clearFieldError(heightInput);
             if (!name) {
+                if (nameFree) setFieldError(nameInput, '供花名称を入力してください。');
                 showAlertModal('供花名称を入力してください。', '入力不足');
                 return null;
             }
             if (isNaN(price) || price <= 0) {
+                setFieldError(priceInput, '税別金額を正しく入力してください。');
                 showAlertModal('税別金額を正しく入力してください。', '入力不足');
                 return null;
             }
             if (!height) {
+                setFieldError(heightInput, '花の高さを入力してください。');
                 showAlertModal('花の高さを入力してください。', '入力不足');
                 return null;
             }
@@ -4152,8 +4223,10 @@
                 const target = btn.getAttribute('data-target');
                 if (target === panelId) {
                     btn.className = 'nav-tab-btn flex flex-col items-center justify-center py-1 rounded-xl text-blue-600 active:scale-95 transition';
+                    btn.setAttribute('aria-current', 'page');
                 } else {
                     btn.className = 'nav-tab-btn flex flex-col items-center justify-center py-1 rounded-xl text-white hover:text-slate-200 active:scale-95 transition';
+                    btn.removeAttribute('aria-current');
                 }
             });
 
@@ -4239,15 +4312,44 @@
             closeModal('confirm-modal');
         });
 
+        // モーダルのフォーカス管理（開く→最初の操作要素へ、閉じる→呼び出し元へ復帰）
+        const modalFocusStack = [];
+        function getModalFocusable(el) {
+            return Array.from(el.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
+                .filter(n => !n.disabled && n.offsetParent !== null);
+        }
+        function getTopActiveModal() {
+            for (let i = modalFocusStack.length - 1; i >= 0; i--) {
+                const m = document.getElementById(modalFocusStack[i].id);
+                if (m && m.classList.contains('active')) return m;
+            }
+            const actives = document.querySelectorAll('.modal.active');
+            return actives.length ? actives[actives.length - 1] : null;
+        }
+
         function openModal(id) {
             ensureHistoryGuards();
             const el = document.getElementById(id);
-            if (el) el.classList.add('active');
+            if (el) {
+                if (!el.classList.contains('active')) {
+                    modalFocusStack.push({ id, prev: document.activeElement });
+                }
+                el.classList.add('active');
+                const focusables = getModalFocusable(el);
+                if (focusables.length) setTimeout(() => focusables[0].focus(), 0);
+            }
         }
 
         function closeModal(id) {
             const el = document.getElementById(id);
             if (el) el.classList.remove('active');
+            const stackIdx = modalFocusStack.map(s => s.id).lastIndexOf(id);
+            if (stackIdx > -1) {
+                const entry = modalFocusStack.splice(stackIdx, 1)[0];
+                if (entry.prev && entry.prev !== document.body && document.contains(entry.prev)) {
+                    entry.prev.focus();
+                }
+            }
             if (id === 'confirm-modal') {
                 isExitConfirmOpen = false;
                 if (confirmModalResolve) {
@@ -4262,6 +4364,31 @@
                 res();
             }
         }
+
+        // Escで最前面のモーダルを閉じる／Tabはモーダル内に留める（モーダルが開いている時だけ作用し、戻る操作の連鎖には干渉しない）
+        document.addEventListener('keydown', (e) => {
+            const topModal = getTopActiveModal();
+            if (!topModal) return;
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                closeModal(topModal.id);
+            } else if (e.key === 'Tab') {
+                const focusables = getModalFocusable(topModal);
+                if (!focusables.length) return;
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+                if (e.shiftKey && document.activeElement === first) {
+                    e.preventDefault();
+                    last.focus();
+                } else if (!e.shiftKey && document.activeElement === last) {
+                    e.preventDefault();
+                    first.focus();
+                } else if (!topModal.contains(document.activeElement)) {
+                    e.preventDefault();
+                    first.focus();
+                }
+            }
+        });
 
         // ポータルから開かれた場合は、終了時に履歴をさかのぼってポータルへ戻る（ツール側の履歴を残さない＝「戻る」でツールに戻ってしまうループ防止）
         try {

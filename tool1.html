@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>施工シミュレーター</title>
     
     <!-- PWA / モバイル対応タグ -->
@@ -147,13 +147,13 @@
             transform: translateY(100%); transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
             z-index: 60; 
             padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), 24px) + 16px);
-            max-height: 94vh; display: flex; flex-direction: column;
+            max-height: 94vh; display: flex; flex-direction: column; overscroll-behavior: contain;
         }
         .bottom-sheet.active { transform: translateY(0); }
         .sheet-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 55; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
         .sheet-overlay.active { opacity: 1; pointer-events: auto; }
 
-        .toolbar-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #1c1c1c; font-size: 14px; line-height: 1.15; font-weight: bold; gap: 3px; border-radius: 12px; padding: 7px 0 6px; min-height: 62px; transition: all 0.15s; flex-shrink: 0; white-space: nowrap; position: relative; }
+        .toolbar-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #1c1c1c; font-size: 14px; line-height: 1.15; font-weight: bold; gap: 3px; border-radius: 12px; padding: 7px 0 6px; min-height: 62px; transition: color 0.15s, background-color 0.15s, box-shadow 0.15s, transform 0.15s; flex-shrink: 0; white-space: nowrap; position: relative; }
         .toolbar-btn.active { color: #2563eb; background: rgba(37, 99, 235, 0.15); }
         .toolbar-btn svg { width: 29px; height: 29px; margin: 0 auto; flex-shrink: 0; }
         @keyframes tabGlowPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(37,99,235,0.55); background: rgba(37,99,235,0.12); } 50% { box-shadow: 0 0 0 7px rgba(37,99,235,0); background: rgba(37,99,235,0.28); } }
@@ -166,7 +166,7 @@
         @keyframes balloonFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
         .step-num { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 9999px; background: #2563eb; color: #ffffff; font-size: 16px; font-weight: bold; flex-shrink: 0; }
 
-        .modal { display: none; position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.85); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 12px; }
+        .modal { display: none; position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.85); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 12px; overscroll-behavior: contain; }
         .modal.active { display: flex; }
 
         #toggle-ui-btn { 
@@ -273,6 +273,13 @@
             width: 100%;
             height: 100%;
         }
+
+        :focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+        #main-canvas:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
+        @media (prefers-reduced-motion: reduce) {
+            .toolbar-btn.attention { animation: none; }
+            #bg-hint-balloon { animation: none; }
+        }
     </style>
 <style>html { font-size: 19px; }</style>
 </head>
@@ -308,14 +315,14 @@
     </header>
 
     <section id="workspace">
-        <canvas id="main-canvas"></canvas>        <!-- 施工シミュレーター文字下のフローティンググリッドコントロール -->  
+        <canvas id="main-canvas" tabindex="0" role="img" aria-label="施工シミュレーション画面"></canvas>        <!-- 施工シミュレーター文字下のフローティンググリッドコントロール -->  
         <div id="floating-quick-grid-bar" class="absolute top-3 left-3 z-30 flex items-center bg-gray-900/90 border border-gray-700 rounded-xl p-1 shadow-lg backdrop-blur-md">  
-            <button id="btn-quick-grid" class="flex items-center gap-1.5 px-2.5 py-1 text-[13px] text-cyan-300 font-bold hover:text-white transition active:scale-95">  
+            <button id="btn-quick-grid" class="flex items-center gap-1.5 px-2.5 py-1 text-[13px] text-cyan-300 font-bold hover:text-white transition active:scale-95" aria-pressed="false">  
                 <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16M8 4v16M12 4v16M16 4v16"></path></svg>  
                 <span>グリッド</span>  
                 <span id="quick-grid-status" class="text-sm px-2.5 py-1 rounded-lg bg-gray-100 text-[#ffffff] font-bold">OFF</span>  
             </button>  
-            <button id="btn-quick-grid-gear" class="p-1 text-white hover:text-cyan-300 border-l border-gray-700 pl-1.5 transition active:scale-95" title="グリッド詳細設定">
+            <button id="btn-quick-grid-gear" class="p-1 text-white hover:text-cyan-300 border-l border-gray-700 pl-1.5 transition active:scale-95" title="グリッド詳細設定" aria-label="グリッド詳細設定">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
             </button>
         </div>
@@ -327,7 +334,7 @@
             </div>
         </div>
 
-        <button id="toggle-ui-btn" title="押している間パーツを非表示">
+        <button id="toggle-ui-btn" title="押している間パーツを非表示" aria-label="押している間パーツを非表示">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
         </button>
 
@@ -340,7 +347,7 @@
 
         <div id="floating-depth-controller">
             <span class="text-sm font-bold text-cyan-300 select-none">奥</span>
-            <div id="depth-track-container">
+            <div id="depth-track-container" tabindex="0" role="slider" aria-label="設置する奥行き" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="90">
                 <div id="depth-track-thumb" style="top: 15%;"></div>
             </div>
             <span class="text-sm font-bold text-cyan-300 select-none">手前</span>
@@ -371,7 +378,7 @@
                 <span class="text-sm text-white font-bold whitespace-nowrap">青線の奥行き:</span>
                 <div class="flex-1 flex items-center gap-1.5">
                     <span class="text-sm text-blue-600 font-bold whitespace-nowrap">手前</span>
-                    <input type="range" id="bg-baseline-depth-slider" min="0" max="1" step="0.01" value="0.9">
+                    <input type="range" id="bg-baseline-depth-slider" aria-label="青線の奥行き" min="0" max="1" step="0.01" value="0.9">
                     <span class="text-sm text-blue-600 font-bold whitespace-nowrap">奥</span>
                 </div>
                 <span id="val-bg-baseline-depth" class="text-sm font-mono text-blue-600 w-12 text-right font-bold whitespace-nowrap">奥(90%)</span>
@@ -403,7 +410,7 @@
             </div>
             <div class="max-w-md w-full bg-gray-900 border border-gray-800 rounded-2xl p-6 shadow-2xl space-y-5 my-auto relative">
                 <!-- 既存作業中のキャンセルボタン -->
-                <button id="mode-select-cancel-x" class="hidden absolute top-4 right-4 text-white hover:text-white p-1">
+                <button id="mode-select-cancel-x" class="hidden absolute top-4 right-4 text-white hover:text-white p-1" aria-label="閉じる">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
                 <div>
@@ -458,7 +465,7 @@
     </div>
 
     <footer id="bottom-toolbar">
-        <button class="toolbar-btn" data-sheet="sheet-bg" id="tab-btn-bg">
+        <button class="toolbar-btn" data-sheet="sheet-bg" id="tab-btn-bg" aria-expanded="false">
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
             式場（背景）
         </button>
@@ -466,7 +473,7 @@
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
             パーツ追加
         </button>
-        <button class="toolbar-btn" data-sheet="sheet-layers">
+        <button class="toolbar-btn" data-sheet="sheet-layers" aria-expanded="false">
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
             レイヤー・調整
         </button>
@@ -478,10 +485,10 @@
 
     <div class="sheet-overlay" id="sheet-overlay"></div>
 
-    <div class="bottom-sheet" id="sheet-bg">
+    <div class="bottom-sheet" role="dialog" aria-modal="true" id="sheet-bg">
         <div class="w-12 h-1 bg-gray-400 rounded-full mx-auto mt-3 mb-2 shrink-0"></div>
         <div class="px-5 pb-2 border-b border-[#d9d9d7] shrink-0">
-            <h3 class="text-xl font-bold text-white border-l-[5px] border-blue-600 pl-2.5 whitespace-nowrap">式場（背景）の設定</h3>
+            <h2 class="text-xl font-bold text-white border-l-[5px] border-blue-600 pl-2.5 whitespace-nowrap">式場（背景）の設定</h2>
             <div class="text-right mt-1">
                 <span id="bg-status-label" class="block text-sm text-white font-bold break-all leading-snug">未読み込み</span>
             </div>
@@ -515,7 +522,7 @@
                 <!-- 端末内保存の検索・並び替え（式場） -->
                 <div id="venue-local-controls" class="space-y-1.5">
                     <div class="relative">
-                        <input type="text" id="venue-local-search" placeholder="式場名で検索..." class="w-full bg-[#ffffff] border border-[#d9d9d7] rounded-lg pl-9 pr-8 py-2.5 text-base text-gray-100 placeholder-gray-200 outline-none focus:border-blue-500">
+                        <input type="text" id="venue-local-search" placeholder="式場名で検索..." aria-label="式場名で検索（端末内保存）" class="w-full bg-[#ffffff] border border-[#d9d9d7] rounded-lg pl-9 pr-8 py-2.5 text-base text-gray-100 placeholder-gray-200 outline-none focus:border-blue-500">
                         <svg class="w-5 h-5 text-white absolute left-2.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                         <button type="button" id="venue-local-search-clear" class="hidden text-white text-base absolute right-2.5 top-2.5">✕</button>
                     </div>
@@ -531,7 +538,7 @@
                 <!-- オンライン共有の検索・並び替え（式場） -->
                 <div id="venue-shared-controls" class="hidden space-y-1.5">
                     <div class="relative">
-                        <input type="text" id="venue-shared-search" placeholder="式場名で検索..." class="w-full bg-[#ffffff] border border-[#d9d9d7] rounded-lg pl-9 pr-8 py-2.5 text-base text-gray-100 placeholder-gray-200 outline-none focus:border-blue-500">
+                        <input type="text" id="venue-shared-search" placeholder="式場名で検索..." aria-label="式場名で検索（オンライン共有）" class="w-full bg-[#ffffff] border border-[#d9d9d7] rounded-lg pl-9 pr-8 py-2.5 text-base text-gray-100 placeholder-gray-200 outline-none focus:border-blue-500">
                         <svg class="w-5 h-5 text-white absolute left-2.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                         <button type="button" id="venue-shared-search-clear" class="hidden text-white text-base absolute right-2.5 top-2.5">✕</button>
                     </div>
@@ -614,14 +621,14 @@
         </div>
     </div>
 
-    <div id="add-item-modal" class="modal">
+    <div id="add-item-modal" class="modal" role="dialog" aria-modal="true">
         <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md p-5 shadow-2xl flex flex-col max-h-[94vh]">
             <div class="flex justify-between items-center mb-3 shrink-0 border-b border-gray-800 pb-2">
-                <h3 class="text-lg font-bold text-white flex items-center gap-2 border-l-[5px] border-blue-600 pl-2.5">
+                <h2 class="text-lg font-bold text-white flex items-center gap-2 border-l-[5px] border-blue-600 pl-2.5">
                     <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                     パーツの追加
-                </h3>
-                <button class="close-modal-btn text-white hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+                </h2>
+                <button class="close-modal-btn text-white hover:text-white" aria-label="閉じる"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
             </div>
             
             <div class="overflow-y-auto hide-scrollbar space-y-3.5 flex-1">
@@ -662,7 +669,7 @@
                     <!-- 端末内保存の検索・並び替え（パーツ） -->
                     <div id="part-local-controls" class="space-y-1.5">
                         <div class="relative">
-                            <input type="text" id="part-local-search" placeholder="パーツ名で検索..." class="w-full bg-[#ffffff] border border-[#d9d9d7] rounded-lg pl-9 pr-8 py-2.5 text-base text-gray-100 placeholder-gray-200 outline-none focus:border-blue-500">
+                            <input type="text" id="part-local-search" placeholder="パーツ名で検索..." aria-label="パーツ名で検索（端末内保存）" class="w-full bg-[#ffffff] border border-[#d9d9d7] rounded-lg pl-9 pr-8 py-2.5 text-base text-gray-100 placeholder-gray-200 outline-none focus:border-blue-500">
                             <svg class="w-5 h-5 text-white absolute left-2.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                             <button type="button" id="part-local-search-clear" class="hidden text-white text-base absolute right-2.5 top-2.5">✕</button>
                         </div>
@@ -678,7 +685,7 @@
                     <!-- オンライン共有の検索・並び替え（パーツ） -->
                     <div id="part-shared-controls" class="hidden space-y-1.5">
                         <div class="relative">
-                            <input type="text" id="part-shared-search" placeholder="パーツ名で検索..." class="w-full bg-[#ffffff] border border-[#d9d9d7] rounded-lg pl-9 pr-8 py-2.5 text-base text-gray-100 placeholder-gray-200 outline-none focus:border-blue-500">
+                            <input type="text" id="part-shared-search" placeholder="パーツ名で検索..." aria-label="パーツ名で検索（オンライン共有）" class="w-full bg-[#ffffff] border border-[#d9d9d7] rounded-lg pl-9 pr-8 py-2.5 text-base text-gray-100 placeholder-gray-200 outline-none focus:border-blue-500">
                             <svg class="w-5 h-5 text-white absolute left-2.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                             <button type="button" id="part-shared-search-clear" class="hidden text-white text-base absolute right-2.5 top-2.5">✕</button>
                         </div>
@@ -722,11 +729,11 @@
         </div>
     </div>
 
-    <div id="part-upload-picker-modal" class="modal" style="z-index: 130;">
+    <div id="part-upload-picker-modal" class="modal" role="dialog" aria-modal="true" style="z-index: 130;">
         <div class="bg-[#ffffff] border border-gray-300 rounded-2xl w-full max-w-md p-5 shadow-2xl flex flex-col max-h-[94vh]">
             <div class="flex justify-between items-center mb-2 shrink-0 border-b border-[#d9d9d7] pb-2">
-                <h3 class="text-lg font-bold text-white border-l-[5px] border-blue-600 pl-2.5">アップロードするパーツを選ぶ</h3>
-                <button class="close-modal-btn text-white hover:text-gray-800"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+                <h2 class="text-lg font-bold text-white border-l-[5px] border-blue-600 pl-2.5">アップロードするパーツを選ぶ</h2>
+                <button class="close-modal-btn text-white hover:text-gray-800" aria-label="閉じる"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
             </div>
             <p class="text-sm text-white mb-3 shrink-0">今、画面に表示中のパーツ一覧です。アップロードすると「オンライン共有」に入り、他の端末からも使えるようになります。</p>
             <div id="part-upload-picker-list" class="overflow-y-auto hide-scrollbar space-y-2 flex-1"></div>
@@ -734,10 +741,10 @@
         </div>
     </div>
 
-    <div class="bottom-sheet" id="sheet-layers">
+    <div class="bottom-sheet" role="dialog" aria-modal="true" id="sheet-layers">
         <div class="w-12 h-1 bg-gray-400 rounded-full mx-auto mt-3 mb-2 shrink-0"></div>
         <div class="px-5 pb-2 border-b border-[#d9d9d7] shrink-0">
-            <h3 class="text-xl font-bold text-white border-l-[5px] border-blue-600 pl-2.5 whitespace-nowrap">レイヤー・調整</h3>
+            <h2 class="text-xl font-bold text-white border-l-[5px] border-blue-600 pl-2.5 whitespace-nowrap">レイヤー・調整</h2>
             <div class="text-right mt-1">
                 <span class="block text-sm text-white font-bold truncate">上が手前に表示</span>
             </div>
@@ -749,7 +756,7 @@
         <div class="px-5 pt-3 pb-1 border-t border-[#d9d9d7] shrink-0 space-y-3">
             <div class="flex items-center gap-3">
                 <div class="w-11 h-11 rounded-lg overflow-hidden border border-[#d9d9d7] bg-black flex items-center justify-center shrink-0">
-                    <img id="layer-bg-thumb" class="max-w-full max-h-full object-contain hidden">
+                    <img id="layer-bg-thumb" class="max-w-full max-h-full object-contain hidden" alt="式場背景のサムネイル">
                     <span id="layer-bg-thumb-empty" class="text-[10px] text-white font-bold">背景</span>
                 </div>
                 <div class="flex-1">
@@ -757,7 +764,7 @@
                         <span class="text-sm font-bold text-white">背景（式場）</span>
                         <span id="val-bg-alpha" class="font-mono text-blue-600 font-bold text-sm">100%</span>
                     </div>
-                    <input type="range" id="bg-alpha-slider" min="0.1" max="1.0" step="0.02" value="1.0" class="w-full">
+                    <input type="range" id="bg-alpha-slider" aria-label="背景の不透明度" min="0.1" max="1.0" step="0.02" value="1.0" class="w-full">
                     <span class="text-[11px] text-white">背景の不透明度（薄くするとパーツが見やすくなります）</span>
                 </div>
             </div>
@@ -765,10 +772,10 @@
         </div>
     </div>
 
-    <div class="bottom-sheet" id="sheet-adjust">
+    <div class="bottom-sheet" role="dialog" aria-modal="true" id="sheet-adjust">
         <div class="w-12 h-1 bg-gray-400 rounded-full mx-auto mt-3 mb-2 shrink-0"></div>
         <div class="px-5 pb-2 border-b border-[#d9d9d7] shrink-0 flex justify-between items-center">
-            <h3 class="text-xl font-bold text-white border-l-[5px] border-blue-600 pl-2.5 whitespace-nowrap">パーツの調整</h3>
+            <h2 class="text-xl font-bold text-white border-l-[5px] border-blue-600 pl-2.5 whitespace-nowrap">パーツの調整</h2>
             <button id="selected-item-title-btn" class="text-sm text-blue-700 font-bold bg-blue-50 border border-blue-300 px-3 py-1.5 rounded-lg flex items-center gap-1 hover:bg-blue-100 transition active:scale-95 shrink-0" title="レイヤー一覧で切り替え">
                 <span id="selected-item-title">未選択</span>
                 <span class="text-[13px] text-blue-600">▼切替</span>
@@ -785,7 +792,7 @@
                             <span class="font-bold text-cyan-300">設置する奥行き</span>
                             <span id="val-item-depth" class="font-mono text-cyan-400 font-bold">奥側</span>
                         </div>
-                        <input type="range" id="item-depth-slider" min="0" max="1" step="0.01" value="0.9">
+                        <input type="range" id="item-depth-slider" aria-label="設置する奥行き" min="0" max="1" step="0.01" value="0.9">
                         <div class="flex justify-between text-sm text-white px-1 mt-0.5 font-mono">
                             <span>手前側 (0%)</span>
                             <span>中央</span>
@@ -801,7 +808,7 @@
                                 <button id="reset-scale-btn" class="px-2 py-0.5 bg-gray-800 hover:bg-gray-700 text-white rounded border border-gray-700 text-[13px]">100%</button>
                             </div>
                         </div>
-                        <input type="range" id="item-scale-slider" min="0.2" max="1.8" step="0.01" value="1.0">
+                        <input type="range" id="item-scale-slider" aria-label="サイズ微調整（倍率）" min="0.2" max="1.8" step="0.01" value="1.0">
                     </div>
 
                     <div class="pt-2 border-t border-gray-800">
@@ -812,7 +819,7 @@
                                 <button id="reset-rotate-btn" class="px-2 py-0.5 bg-gray-800 hover:bg-gray-700 text-white rounded border border-gray-700 text-[13px]">0°</button>
                             </div>
                         </div>
-                        <input type="range" id="item-rotate-slider" min="-180" max="180" step="1" value="0">
+                        <input type="range" id="item-rotate-slider" aria-label="角度（回転）" min="-180" max="180" step="1" value="0">
                     </div>
 
                     <div class="pt-2 border-t border-gray-800">
@@ -823,7 +830,7 @@
                                 <button id="reset-alpha-btn" class="px-2 py-0.5 bg-gray-800 hover:bg-gray-700 text-white rounded border border-gray-700 text-[13px]">100%</button>
                             </div>
                         </div>
-                        <input type="range" id="item-alpha-slider" min="0.1" max="1.0" step="0.02" value="1.0">
+                        <input type="range" id="item-alpha-slider" aria-label="不透明度" min="0.1" max="1.0" step="0.02" value="1.0">
                     </div>
                 </div>
 
@@ -864,11 +871,11 @@
         </div>
     </div>
 
-    <div id="crop-modal" class="modal">
+    <div id="crop-modal" class="modal" role="dialog" aria-modal="true">
         <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-lg p-4 shadow-2xl flex flex-col max-h-[96vh] relative">
             <div class="flex justify-between items-center mb-1.5 shrink-0">
-                <h3 class="text-lg font-bold text-white border-l-[5px] border-blue-600 pl-2.5">パーツの切り抜き</h3>
-                <button class="close-modal-btn text-white hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+                <h2 class="text-lg font-bold text-white border-l-[5px] border-blue-600 pl-2.5">パーツの切り抜き</h2>
+                <button class="close-modal-btn text-white hover:text-white" aria-label="閉じる"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
             </div>
             
             <div class="flex items-center bg-gray-950 p-1 rounded-xl mb-2 gap-1 border border-gray-800 shrink-0">
@@ -907,11 +914,11 @@
         </div>
     </div>
 
-    <div id="item-scale-modal" class="modal">
+    <div id="item-scale-modal" class="modal" role="dialog" aria-modal="true">
         <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-lg p-4 shadow-2xl flex flex-col max-h-[95vh]">
             <div class="flex justify-between items-center mb-1 shrink-0">
-                <h3 class="text-lg font-bold text-white border-l-[5px] border-blue-600 pl-2.5" id="item-scale-modal-title">パーツの実寸設定</h3>
-                <button class="close-modal-btn text-white hover:text-white p-1"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+                <h2 class="text-lg font-bold text-white border-l-[5px] border-blue-600 pl-2.5" id="item-scale-modal-title">パーツの実寸設定</h2>
+                <button class="close-modal-btn text-white hover:text-white p-1" aria-label="閉じる"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
             </div>
             <p class="text-sm text-blue-300 mb-2 shrink-0">
                 2本指でピンチ拡大できます。赤線の端の近くをスライドして寸法位置に合わせてください。
@@ -936,9 +943,9 @@
         </div>
     </div>
 
-    <div id="custom-prompt-modal" class="modal" style="z-index: 200;">
+    <div id="custom-prompt-modal" class="modal" role="dialog" aria-modal="true" style="z-index: 200;">
         <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-sm p-5 shadow-2xl text-center">
-            <h3 id="custom-prompt-title" class="text-base font-bold text-white mb-2">入力</h3>
+            <h2 id="custom-prompt-title" class="text-base font-bold text-white mb-2">入力</h2>
             <p id="custom-prompt-desc" class="text-sm text-white mb-4 whitespace-pre-line"></p>
             <input type="text" id="custom-prompt-input" class="w-full bg-gray-950 border border-gray-700 text-white rounded-lg p-2.5 text-sm font-bold outline-none mb-4 text-center focus:border-blue-500">
             <div class="grid grid-cols-2 gap-2">
@@ -949,16 +956,16 @@
     </div>
 
     <!-- 共通通知モーダル（ダークモード） -->  
-    <div id="alert-modal" class="modal" style="z-index: 210;">  
+    <div id="alert-modal" class="modal" role="alertdialog" aria-modal="true" aria-labelledby="alert-modal-title" style="z-index: 210;">  
         <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-xs p-5 shadow-2xl text-center space-y-3">  
-            <h3 id="alert-modal-title" class="text-base font-bold text-white">通知</h3>  
+            <h2 id="alert-modal-title" class="text-base font-bold text-white">通知</h2>  
             <p id="alert-modal-desc" class="text-sm text-white leading-relaxed"></p>  
             <button id="alert-modal-ok-btn" class="w-full bg-blue-600 hover:bg-blue-500 text-[#ffffff] font-bold py-3 rounded-xl text-base transition shadow mt-2">OK</button>  
         </div>  
     </div>
 
     <!-- 通信・読み込み中専用モーダル（回転スピナー＋プログレスバー） -->
-    <div id="loading-modal" class="modal" style="z-index: 220;">
+    <div id="loading-modal" class="modal" role="dialog" aria-modal="true" style="z-index: 220;">
         <div class="bg-gray-900 border border-cyan-500/50 rounded-2xl w-full max-w-xs p-5 shadow-2xl text-center space-y-3.5">
             <div class="flex justify-center">
                 <div class="w-11 h-11 rounded-full bg-cyan-950/80 border border-cyan-500/40 flex items-center justify-center shadow-inner">
@@ -969,25 +976,25 @@
                 </div>
             </div>
             <div>
-                <h3 id="loading-modal-title" class="text-base font-bold text-white">読み込み中</h3>
-                <p id="loading-modal-desc" class="text-[13px] text-white mt-1 leading-relaxed">処理しています...</p>
+                <h2 id="loading-modal-title" class="text-base font-bold text-white">読み込み中</h2>
+                <p id="loading-modal-desc" class="text-[13px] text-white mt-1 leading-relaxed" aria-live="polite">処理しています...</p>
             </div>
             <div class="w-full h-2 bg-gray-800 rounded-full overflow-hidden border border-gray-700/80">
-                <div id="loading-modal-bar" class="h-full bg-gradient-to-r from-blue-500 via-cyan-400 to-emerald-400 rounded-full transition-all duration-300" style="width: 35%;"></div>
+                <div id="loading-modal-bar" class="h-full bg-gradient-to-r from-blue-500 via-cyan-400 to-emerald-400 rounded-full transition-[width] duration-300" style="width: 35%;"></div>
             </div>
             <p class="text-[13px] text-white">完了までそのままお待ちください</p>
         </div>
     </div>
 
     <!-- 端末内保存・オンライン共有機能説明モーダル -->
-    <div id="library-help-modal" class="modal" style="z-index: 215;">
+    <div id="library-help-modal" class="modal" role="dialog" aria-modal="true" style="z-index: 215;">
         <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md p-5 shadow-2xl flex flex-col max-h-[94vh]">
             <div class="flex justify-between items-center mb-3 shrink-0 border-b border-gray-800 pb-2">
-                <h3 class="text-lg font-bold text-white flex items-center gap-1.5 border-l-[5px] border-blue-600 pl-2.5">
+                <h2 class="text-lg font-bold text-white flex items-center gap-1.5 border-l-[5px] border-blue-600 pl-2.5">
                     <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                     端末内保存・オンライン共有の使い方
-                </h3>
-                <button class="close-modal-btn text-white hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+                </h2>
+                <button class="close-modal-btn text-white hover:text-white" aria-label="閉じる"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
             </div>
             <div class="overflow-y-auto pr-1 hide-scrollbar space-y-3 text-[13px] text-white leading-relaxed">
                 <div class="bg-blue-950/40 border border-blue-500/30 p-3 rounded-xl space-y-1">
@@ -1022,9 +1029,9 @@
         </div>
     </div>  
   
-    <div id="custom-confirm-modal" class="modal" style="z-index: 200;">
+    <div id="custom-confirm-modal" class="modal" role="dialog" aria-modal="true" style="z-index: 200;">
         <div class="bg-slate-900/95 border border-slate-700/80 rounded-2xl w-full max-w-xs p-6 shadow-2xl text-center">
-            <h3 id="custom-confirm-title" class="text-lg font-bold text-white mb-2">確認</h3>
+            <h2 id="custom-confirm-title" class="text-lg font-bold text-white mb-2">確認</h2>
             <p id="custom-confirm-desc" class="text-sm text-white mb-6 leading-relaxed whitespace-pre-line"></p>
             <div class="grid grid-cols-2 gap-2.5">
                 <button id="custom-confirm-cancel" class="bg-slate-800 hover:bg-slate-700 text-slate-200 py-2.5 rounded-xl text-[13px] font-bold border border-slate-700 transition">キャンセル</button>
@@ -1033,14 +1040,14 @@
         </div>
     </div>
 
-    <div id="guide-modal" class="modal">
+    <div id="guide-modal" class="modal" role="dialog" aria-modal="true">
         <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md p-5 shadow-2xl flex flex-col max-h-[94vh]">
             <div class="flex justify-between items-center mb-3 shrink-0 border-b border-gray-800 pb-2">
-                <h3 class="text-lg font-bold text-white flex items-center gap-1.5 border-l-[5px] border-blue-600 pl-2.5">
+                <h2 class="text-lg font-bold text-white flex items-center gap-1.5 border-l-[5px] border-blue-600 pl-2.5">
                     <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                     施工シミュレーターの使い方ガイド
-                </h3>
-                <button class="close-modal-btn text-white hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+                </h2>
+                <button class="close-modal-btn text-white hover:text-white" aria-label="閉じる"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
             </div>
             <div class="overflow-y-auto pr-1 hide-scrollbar space-y-3.5 text-sm text-white">
                 <div class="bg-blue-900/25 border border-blue-500/40 p-3.5 rounded-xl space-y-2">
@@ -1071,11 +1078,11 @@
         </div>
     </div>
 
-    <div id="export-modal" class="modal">
+    <div id="export-modal" class="modal" role="dialog" aria-modal="true">
         <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md p-5 shadow-2xl flex flex-col max-h-[90vh]">
-            <h3 class="text-lg font-bold text-white mb-3 text-center border-b-4 border-blue-600 pb-1 w-fit mx-auto">シミュレーション画像を保存</h3>
+            <h2 class="text-lg font-bold text-white mb-3 text-center border-b-4 border-blue-600 pb-1 w-fit mx-auto">シミュレーション画像を保存</h2>
             <div class="w-full bg-black rounded-xl overflow-hidden mb-3 flex items-center justify-center flex-1 relative border border-gray-800 min-h-[200px]">
-                <img id="preview-img" src="" alt="Preview" class="max-w-full max-h-[40vh] object-contain block">
+                <img id="preview-img" src="" alt="シミュレーション画像のプレビュー" class="max-w-full max-h-[40vh] object-contain block">
             </div>
             
             <div class="mb-3 bg-gray-800/60 p-2.5 rounded-lg border border-gray-700/60 space-y-2.5 max-h-[38vh] overflow-y-auto hide-scrollbar">
@@ -1139,10 +1146,10 @@
         </div>
     </div>
 
-    <div id="settings-menu-modal" class="modal">
+    <div id="settings-menu-modal" class="modal" role="dialog" aria-modal="true">
         <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-sm p-6 shadow-2xl relative">
-            <button class="close-modal-btn absolute top-4 right-4 text-white hover:text-white"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
-            <h3 class="text-xl font-bold text-white mb-4 border-l-[5px] border-blue-600 pl-2.5">メニュー</h3>
+            <button class="close-modal-btn absolute top-4 right-4 text-white hover:text-white" aria-label="閉じる"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            <h2 class="text-xl font-bold text-white mb-4 border-l-[5px] border-blue-600 pl-2.5">メニュー</h2>
             
             <div class="space-y-2 mb-4">
                 <button id="menu-new-project-btn" class="w-full bg-[#ffffff] hover:bg-blue-50 border-2 border-[#d9d9d7] text-left px-4 py-3 rounded-xl text-base font-bold transition flex items-center gap-3 text-red-600">
@@ -1184,14 +1191,14 @@
     </div>
 
     <!-- グリッド設定モーダル -->
-    <div id="grid-settings-modal" class="modal">
+    <div id="grid-settings-modal" class="modal" role="dialog" aria-modal="true">
         <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-sm p-4 shadow-2xl relative space-y-3 max-h-[92vh] overflow-y-auto hide-scrollbar">
             <div class="flex justify-between items-center border-b border-gray-800 pb-2">
-                <h3 class="text-lg font-bold text-white flex items-center gap-2 border-l-[5px] border-blue-600 pl-2.5">
+                <h2 class="text-lg font-bold text-white flex items-center gap-2 border-l-[5px] border-blue-600 pl-2.5">
                     <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16M8 4v16M12 4v16M16 4v16"></path></svg>
                     実寸方眼グリッド設定
-                </h3>
-                <button class="close-modal-btn text-white hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+                </h2>
+                <button class="close-modal-btn text-white hover:text-white" aria-label="閉じる"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
             </div>
 
             <div class="space-y-3 text-[13px] text-gray-200">
@@ -1215,7 +1222,7 @@
 
                 <div class="grid grid-cols-2 gap-2">
                     <div>
-                        <label class="font-bold text-white block mb-1">線の色</label>
+                        <label class="font-bold text-white block mb-1" for="grid-color-select">線の色</label>
                         <select id="grid-color-select" class="w-full bg-gray-950 border border-gray-700 rounded-lg p-1.5 text-[13px] text-white outline-none">
                             <option value="#ef4444">赤</option>
                             <option value="#22c55e">緑</option>
@@ -1225,7 +1232,7 @@
                         </select>
                     </div>
                     <div>
-                        <label class="font-bold text-white block mb-1">線の太さ</label>
+                        <label class="font-bold text-white block mb-1" for="grid-width-select">線の太さ</label>
                         <select id="grid-width-select" class="w-full bg-gray-950 border border-gray-700 rounded-lg p-1.5 text-[13px] text-white outline-none">
                             <option value="1">1px (細)</option>
                             <option value="1.5" selected>1.5px (中)</option>
@@ -1239,7 +1246,7 @@
                         <span class="font-bold text-white">不透明度</span>
                         <span id="val-grid-alpha" class="font-mono text-cyan-400 font-bold">50%</span>
                     </div>
-                    <input type="range" id="grid-alpha-slider" min="0.1" max="1.0" step="0.05" value="0.5">
+                    <input type="range" id="grid-alpha-slider" aria-label="グリッドの不透明度" min="0.1" max="1.0" step="0.05" value="0.5">
                 </div>
 
                 <div class="space-y-1.5 bg-gray-950/70 p-2 rounded-xl border border-gray-800">
@@ -1287,11 +1294,11 @@
         </div>
     </div>
 
-    <div id="projects-modal" class="modal">
+    <div id="projects-modal" class="modal" role="dialog" aria-modal="true">
         <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md p-5 shadow-2xl flex flex-col max-h-[94vh]">
             <div class="flex justify-between items-center mb-3 shrink-0 border-b border-gray-800 pb-2">
-                <h3 class="text-lg font-bold text-white border-l-[5px] border-blue-600 pl-2.5">保存済みプロジェクト</h3>
-                <button class="close-modal-btn text-white hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+                <h2 class="text-lg font-bold text-white border-l-[5px] border-blue-600 pl-2.5">保存済みプロジェクト</h2>
+                <button class="close-modal-btn text-white hover:text-white" aria-label="閉じる"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
             </div>
             <div id="projects-list" class="space-y-2 overflow-y-auto hide-scrollbar flex-1">
                 <p class="text-center text-[13px] text-white py-6">保存されたプロジェクトはありません</p>
@@ -1300,9 +1307,9 @@
         </div>
     </div>
 
-    <div id="updates-modal" class="modal">
+    <div id="updates-modal" class="modal" role="dialog" aria-modal="true">
         <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md p-6 shadow-2xl">
-            <h3 class="text-lg font-bold text-white mb-4 border-l-[5px] border-blue-600 pl-2.5">更新履歴</h3>
+            <h2 class="text-lg font-bold text-white mb-4 border-l-[5px] border-blue-600 pl-2.5">更新履歴</h2>
             <div class="space-y-4 max-h-[50vh] overflow-y-auto text-[13px] text-white pr-2 hide-scrollbar">
                 <div>
                     <p class="font-bold text-blue-400">v3.5.2</p>
@@ -1326,12 +1333,12 @@
         </div>
     </div>
     
-    <div id="credit-modal" class="modal">
+    <div id="credit-modal" class="modal" role="dialog" aria-modal="true">
         <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md p-6 shadow-2xl text-center">
             <div class="w-14 h-14 bg-blue-600 rounded-2xl mx-auto mb-3 flex items-center justify-center shadow-lg">
                 <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
             </div>
-            <h3 class="text-lg font-bold text-white mb-1 border-l-[5px] border-blue-600 pl-2.5">施工シミュレーター</h3>
+            <h2 class="text-lg font-bold text-white mb-1 border-l-[5px] border-blue-600 pl-2.5">施工シミュレーター</h2>
             <p class="text-sm text-blue-400 font-mono mb-4">v3.5.2</p>
             <div class="text-[13px] text-white space-y-2 mb-6 border-t border-gray-700/50 pt-4 text-left bg-gray-950/60 p-4 rounded-xl">
                 <p><span class="text-white">製作者:</span> <span class="font-bold text-white">関貴文</span></p>
@@ -2728,23 +2735,20 @@
                 const d = item.depthPosition ?? 0.9;
                 const percentY = (1.0 - d) * 100;
                 depthThumb.style.top = `${percentY}%`;
+                if (depthTrack) depthTrack.setAttribute('aria-valuenow', String(Math.round(d * 100)));
             } else if (depthController) {
                 depthController.style.display = 'none';
             }
         }
 
-        function handleDepthTouch(clientY) {
-            if (!depthTrack || !depthThumb) return;
-            const rect = depthTrack.getBoundingClientRect();
-            let ratio = (clientY - rect.top) / rect.height;
-            ratio = Math.max(0, Math.min(1, ratio));
-            const depthVal = 1.0 - ratio;
-
+        function applyDepthValue(depthVal) {
             const item = state.items.find(i => i.id === state.selectedItemId);
             if (!item) return;
+            depthVal = Math.max(0, Math.min(1, depthVal));
             item.depthPosition = depthVal;
             saveLastPartDepth(depthVal);
-            depthThumb.style.top = `${ratio * 100}%`;
+            if (depthThumb) depthThumb.style.top = `${(1.0 - depthVal) * 100}%`;
+            if (depthTrack) depthTrack.setAttribute('aria-valuenow', String(Math.round(depthVal * 100)));
 
             const itemDepthSlider = document.getElementById('item-depth-slider');
             if (itemDepthSlider) itemDepthSlider.value = depthVal;
@@ -2753,6 +2757,14 @@
                 valDepthLabel.textContent = depthVal > 0.8 ? '奥側' : (depthVal < 0.2 ? '手前側' : `${Math.round(depthVal * 100)}%`);
             }
             requestRender();
+        }
+
+        function handleDepthTouch(clientY) {
+            if (!depthTrack || !depthThumb) return;
+            const rect = depthTrack.getBoundingClientRect();
+            let ratio = (clientY - rect.top) / rect.height;
+            ratio = Math.max(0, Math.min(1, ratio));
+            applyDepthValue(1.0 - ratio);
         }
 
         if (depthTrack) {
@@ -2772,6 +2784,38 @@
             };
             depthTrack.addEventListener('pointerup', stopDepthDrag);
             depthTrack.addEventListener('pointercancel', stopDepthDrag);
+
+            // キーボード: 矢印キーで奥行きを変更（上=奥、下=手前）
+            depthTrack.addEventListener('keydown', e => {
+                const item = state.items.find(i => i.id === state.selectedItemId);
+                if (!item) return;
+                const cur = item.depthPosition ?? 0.9;
+                let next = null;
+                if (e.key === 'ArrowUp' || e.key === 'ArrowRight') next = cur + 0.05;
+                else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') next = cur - 0.05;
+                else if (e.key === 'Home') next = 1;
+                else if (e.key === 'End') next = 0;
+                if (next !== null) { e.preventDefault(); applyDepthValue(next); }
+            });
+        }
+
+        // キーボード: キャンバスにフォーカスがある時、矢印キーで選択中パーツを微移動（ドラッグと同じ保存経路）
+        if (canvas) {
+            canvas.addEventListener('keydown', e => {
+                if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+                const item = state.items.find(i => i.id === state.selectedItemId);
+                if (!item || item.locked) return;
+                e.preventDefault();
+                const step = e.shiftKey ? 10 : 2;
+                const pos = getItemWorldPos(item);
+                let nx = pos.x, ny = pos.y;
+                if (e.key === 'ArrowLeft') nx -= step;
+                if (e.key === 'ArrowRight') nx += step;
+                if (e.key === 'ArrowUp') ny -= step;
+                if (e.key === 'ArrowDown') ny += step;
+                setItemWorldPos(item, nx, ny);
+                requestRender();
+            });
         }
 
         const itemDepthSlider = document.getElementById('item-depth-slider');
@@ -3167,6 +3211,22 @@
             det.classList.toggle('hidden', !opening);
             const ch = row.querySelector('.detail-chevron');
             if (ch) ch.style.transform = opening ? 'rotate(180deg)' : '';
+            const tb = row.querySelector('.detail-toggle-btn');
+            if (tb) tb.setAttribute('aria-expanded', opening ? 'true' : 'false');
+        }
+
+        // カード行そのものにもキーボードで詳細を開閉できる経路を用意する
+        function makeRowKeyboardToggle(row) {
+            row.tabIndex = 0;
+            row.setAttribute('role', 'button');
+            row.setAttribute('aria-label', '詳細の表示・非表示');
+            row.addEventListener('keydown', ev => {
+                if (ev.target !== row) return;
+                if (ev.key === 'Enter' || ev.key === ' ') {
+                    ev.preventDefault();
+                    toggleCardDetails(row);
+                }
+            });
         }
 
         function renderSavedVenues() {
@@ -3205,7 +3265,7 @@
                     row.innerHTML = `
                         <div class="flex items-center gap-2">
                             <span class="flex-1 min-w-0 text-base font-bold text-white break-all leading-snug">${v.name}</span>
-                            <button type="button" class="detail-toggle-btn w-8 h-8 flex items-center justify-center rounded-lg text-gray-200 shrink-0" title="詳細の表示・非表示"><svg class="detail-chevron w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg></button>
+                            <button type="button" class="detail-toggle-btn w-8 h-8 flex items-center justify-center rounded-lg text-gray-200 shrink-0" title="詳細の表示・非表示" aria-label="詳細の表示・非表示" aria-expanded="false"><svg class="detail-chevron w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg></button>
                             <button type="button" class="open-venue-btn h-10 px-3.5 flex items-center justify-center gap-1 bg-blue-600 hover:bg-blue-500 text-[#ffffff] font-bold text-sm rounded-lg shadow transition shrink-0 active:scale-95" title="この式場を読み込む">開く</button>
                         </div>
                         <div class="card-details hidden mt-2 pt-2 border-t border-[#e4e4e2]">
@@ -3273,6 +3333,7 @@ const doOpenVenue = async () => {
                     row.querySelector('.open-venue-btn').onclick = ev => { ev.stopPropagation(); doOpenVenue(); };
                     row.querySelector('.detail-toggle-btn').onclick = ev => { ev.stopPropagation(); toggleCardDetails(row); };
                     row.onclick = e => { if (e.target.closest('button')) return; toggleCardDetails(row); };
+                    makeRowKeyboardToggle(row);
                     const upBtn = row.querySelector('.up-venue-btn');
                     if (upBtn) {
                         upBtn.onclick = async ev => {
@@ -3517,16 +3578,16 @@ const doOpenVenue = async () => {
                 form.className = "bg-gray-900 border border-gray-800 p-3.5 rounded-xl space-y-3";
                 form.innerHTML = `
                     <div>
-                        <label class="text-sm text-white block mb-1">名称 (省略可)</label>
+                        <label class="text-sm text-white block mb-1" for="cust-name">名称 (省略可)</label>
                         <input type="text" id="cust-name" placeholder="パーツ名" class="w-full bg-gray-950 border border-gray-700 text-white rounded p-2 text-base outline-none">
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <div>
-                            <label class="text-sm text-white block mb-1">幅 (W mm)</label>
+                            <label class="text-sm text-white block mb-1" for="cust-w">幅 (W mm)</label>
                             <input type="number" id="cust-w" placeholder="例: 900" class="w-full bg-gray-950 border border-gray-700 text-white rounded p-2 text-base outline-none">
                         </div>
                         <div>
-                            <label class="text-sm text-white block mb-1">高さ (H mm)</label>
+                            <label class="text-sm text-white block mb-1" for="cust-h">高さ (H mm)</label>
                             <input type="number" id="cust-h" placeholder="例: 600" class="w-full bg-gray-950 border border-gray-700 text-white rounded p-2 text-base outline-none">
                         </div>
                     </div>
@@ -4507,7 +4568,7 @@ const doOpenVenue = async () => {
                     row.innerHTML = `
                         <div class="flex items-center gap-2">
                             <span class="flex-1 min-w-0 text-base font-bold text-white break-all leading-snug">${r.name}</span>
-                            <button type="button" class="detail-toggle-btn w-8 h-8 flex items-center justify-center rounded-lg text-gray-200 shrink-0" title="詳細の表示・非表示"><svg class="detail-chevron w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg></button>
+                            <button type="button" class="detail-toggle-btn w-8 h-8 flex items-center justify-center rounded-lg text-gray-200 shrink-0" title="詳細の表示・非表示" aria-label="詳細の表示・非表示" aria-expanded="false"><svg class="detail-chevron w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg></button>
                             <button type="button" class="place-part-btn h-10 px-3.5 flex items-center justify-center gap-1 bg-blue-600 hover:bg-blue-500 text-[#ffffff] font-bold text-sm rounded-lg shadow transition shrink-0 active:scale-95" title="このパーツを設置する"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>設置</button>
                         </div>
                         <div class="card-details hidden mt-2 pt-2 border-t border-[#e4e4e2]">
@@ -4543,6 +4604,7 @@ const doPlacePart = () => {
                     row.querySelector('.place-part-btn').onclick = ev => { ev.stopPropagation(); doPlacePart(); };
                     row.querySelector('.detail-toggle-btn').onclick = ev => { ev.stopPropagation(); toggleCardDetails(row); };
                     row.onclick = e => { if (e.target.closest('button')) return; toggleCardDetails(row); };
+                    makeRowKeyboardToggle(row);
                     const upBtn = row.querySelector('.up-part-btn');
                     if (upBtn) {
                         upBtn.onclick = async ev => {
@@ -4584,9 +4646,9 @@ const doPlacePart = () => {
                 const row = document.createElement('div');
                 row.className = `p-3 rounded-xl border-2 flex items-center justify-between transition ${isSelected ? 'bg-blue-50 border-blue-500' : 'bg-[#ffffff] border-[#d9d9d7]'}`;
                 row.innerHTML = `
-                    <div class="flex items-center gap-2.5 cursor-pointer flex-1 select-item-target overflow-hidden pr-1">
+                    <div class="flex items-center gap-2.5 cursor-pointer flex-1 select-item-target overflow-hidden pr-1" tabindex="0" role="button" aria-label="このパーツを選択">
                         <div class="w-11 h-11 bg-black rounded-lg overflow-hidden border border-[#d9d9d7] flex items-center justify-center shrink-0">
-                            <img src="${item.canvas.toDataURL('image/png')}" class="max-w-full max-h-full object-contain">
+                            <img src="${item.canvas.toDataURL('image/png')}" class="max-w-full max-h-full object-contain" alt="">
                         </div>
                         <span class="text-base font-bold text-white block break-all leading-snug">${item.name}</span>
                     </div>
@@ -4595,9 +4657,9 @@ const doPlacePart = () => {
                             ${item.locked ? '🔒' : '🔓'}
                         </button>
                         <button class="layer-adjust-btn bg-blue-600 hover:bg-blue-500 text-[#ffffff] font-bold px-3.5 py-2.5 rounded-lg text-sm shadow transition active:scale-95">調整</button>
-                        <button class="layer-up-btn p-2.5 rounded-lg bg-[#ffffff] border border-[#d9d9d7] text-gray-200 text-sm font-bold">▲</button>
-                        <button class="layer-down-btn p-2.5 rounded-lg bg-[#ffffff] border border-[#d9d9d7] text-gray-200 text-sm font-bold">▼</button>
-                        <button class="layer-delete-btn p-2.5 rounded-lg bg-red-50 text-red-600 border border-red-300 ml-0.5" title="削除">
+                        <button class="layer-up-btn p-2.5 rounded-lg bg-[#ffffff] border border-[#d9d9d7] text-gray-200 text-sm font-bold" aria-label="前面へ移動">▲</button>
+                        <button class="layer-down-btn p-2.5 rounded-lg bg-[#ffffff] border border-[#d9d9d7] text-gray-200 text-sm font-bold" aria-label="背面へ移動">▼</button>
+                        <button class="layer-delete-btn p-2.5 rounded-lg bg-red-50 text-red-600 border border-red-300 ml-0.5" title="削除" aria-label="レイヤーを削除">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                         </button>
                     </div>
@@ -4612,6 +4674,13 @@ const doPlacePart = () => {
                     updatePartSaveBox(); 
                     requestRender();
                 };
+                const selTarget = row.querySelector('.select-item-target');
+                selTarget.addEventListener('keydown', ev => {
+                    if (ev.key === 'Enter' || ev.key === ' ') {
+                        ev.preventDefault();
+                        selTarget.click();
+                    }
+                });
                 row.querySelector('.layer-lock-btn').onclick = e => {
                     e.stopPropagation();
                     item.locked = !item.locked;
@@ -4785,8 +4854,34 @@ const doPlacePart = () => {
             });
         });
 
+        // --- アクセシビリティ: モーダル/シートのフォーカス管理 ---
+        let lastOverlayTrigger = null;
+        function focusFirstControl(container) {
+            if (!container) return;
+            const els = container.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+            for (const el of els) {
+                if (el.disabled) continue;
+                if (el.getClientRects().length === 0) continue;
+                el.focus();
+                return;
+            }
+        }
+        function restoreOverlayFocus() {
+            const t = lastOverlayTrigger;
+            lastOverlayTrigger = null;
+            if (t && document.contains(t) && !t.closest('.modal:not(.active)') && !t.closest('.bottom-sheet:not(.active)')) {
+                t.focus();
+            }
+        }
+        function syncSheetBtnExpanded(activeId) {
+            document.querySelectorAll('[data-sheet]').forEach(b => {
+                b.setAttribute('aria-expanded', b.getAttribute('data-sheet') === activeId ? 'true' : 'false');
+            });
+        }
+
         function openSheet(id) {
             pushOverlayHistory();
+            lastOverlayTrigger = document.activeElement;
             document.querySelectorAll('.bottom-sheet').forEach(s => s.classList.remove('active'));
             document.querySelectorAll('.toolbar-btn').forEach(b => b.classList.remove('active'));
             const s = document.getElementById(id);
@@ -4795,7 +4890,9 @@ const doPlacePart = () => {
             if (overlay) overlay.classList.add('active');
             const tb = document.querySelector(`[data-sheet="${id}"]`);
             if (tb) tb.classList.add('active');
+            syncSheetBtnExpanded(id);
             if (id === 'sheet-layers') { try { updateLayersUI(); } catch(_) {} }
+            focusFirstControl(s);
         }
 
         function closeSheet(id) {
@@ -4804,7 +4901,9 @@ const doPlacePart = () => {
             const overlay = document.getElementById('sheet-overlay');
             if (overlay) overlay.classList.remove('active');
             document.querySelectorAll('.toolbar-btn').forEach(b => b.classList.remove('active'));
+            syncSheetBtnExpanded(null);
             syncOverlayHistoryOnClose();
+            restoreOverlayFocus();
         }
 
         const sheetOverlay = document.getElementById('sheet-overlay');
@@ -4813,7 +4912,9 @@ const doPlacePart = () => {
                 document.querySelectorAll('.bottom-sheet').forEach(s => s.classList.remove('active'));
                 document.querySelectorAll('.toolbar-btn').forEach(b => b.classList.remove('active'));
                 sheetOverlay.classList.remove('active');
+                syncSheetBtnExpanded(null);
                 syncOverlayHistoryOnClose();
+                restoreOverlayFocus();
             });
         }
 
@@ -4823,11 +4924,14 @@ const doPlacePart = () => {
 
         function openModal(id) {
             pushOverlayHistory();
+            lastOverlayTrigger = document.activeElement;
             if (id !== 'custom-confirm-modal' && id !== 'custom-prompt-modal' && id !== 'alert-modal' && id !== 'loading-modal') {
                 document.querySelectorAll('.bottom-sheet').forEach(el => el.classList.remove('active'));
+                syncSheetBtnExpanded(null);
             }
             const m = document.getElementById(id);
             if (m) m.classList.add('active');
+            focusFirstControl(m);
         }
 
         function closeModal(id) {
@@ -4839,7 +4943,14 @@ const doPlacePart = () => {
                 overlay.classList.remove('active');
             }
             syncOverlayHistoryOnClose();
+            restoreOverlayFocus();
         }
+
+        // Escキーで最前面のモーダル/シートを閉じる（戻る操作と同じ優先順位）
+        document.addEventListener('keydown', e => {
+            if (e.key !== 'Escape') return;
+            if (closeActiveOverlayFromHistory()) e.preventDefault();
+        });
 
         const btnGuide = document.getElementById('btn-guide');
         if (btnGuide) {
@@ -4940,7 +5051,7 @@ const doPlacePart = () => {
                 row.innerHTML = `
                         <div class="flex items-center gap-2">
                             <span class="flex-1 min-w-0 text-base font-bold text-white break-all leading-snug">${p.name}</span>
-                            <button type="button" class="detail-toggle-btn w-8 h-8 flex items-center justify-center rounded-lg text-gray-200 shrink-0" title="詳細の表示・非表示"><svg class="detail-chevron w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg></button>
+                            <button type="button" class="detail-toggle-btn w-8 h-8 flex items-center justify-center rounded-lg text-gray-200 shrink-0" title="詳細の表示・非表示" aria-label="詳細の表示・非表示" aria-expanded="false"><svg class="detail-chevron w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg></button>
                             <button type="button" class="open-proj-btn h-10 px-3.5 flex items-center justify-center gap-1 bg-blue-600 hover:bg-blue-500 text-[#ffffff] font-bold text-sm rounded-lg shadow transition shrink-0 active:scale-95">開く</button>
                         </div>
                         <div class="card-details hidden mt-2 pt-2 border-t border-[#e4e4e2]">
@@ -4955,6 +5066,7 @@ const doPlacePart = () => {
                     row.querySelector('.open-proj-btn').onclick = ev => { ev.stopPropagation(); loadProject(p); };
                     row.querySelector('.detail-toggle-btn').onclick = ev => { ev.stopPropagation(); toggleCardDetails(row); };
                     row.onclick = e => { if (e.target.closest('button')) return; toggleCardDetails(row); };
+                    makeRowKeyboardToggle(row);
                     row.querySelector('.del-proj-btn').onclick = async ev => {
                         ev.stopPropagation();
                         const ok = await showCustomConfirm('プロジェクト削除', `「${p.name}」を削除しますか？`);
@@ -5278,6 +5390,8 @@ const doPlacePart = () => {
             const mBadge = document.getElementById('menu-grid-status-badge');
             const toggle = document.getElementById('grid-enable-toggle');
             const isEn = state.grid.enabled;
+            const qBtn = document.getElementById('btn-quick-grid');
+            if (qBtn) qBtn.setAttribute('aria-pressed', isEn ? 'true' : 'false');
             if (qBadge) {
                 qBadge.textContent = isEn ? 'ON' : 'OFF';
                 qBadge.className = isEn ? 'text-sm px-2.5 py-1 rounded-lg bg-blue-600 text-[#ffffff] font-bold' : 'text-sm px-2.5 py-1 rounded-lg bg-gray-100 text-[#ffffff] font-bold';
@@ -6321,7 +6435,7 @@ const doPlacePart = () => {
                 row.innerHTML = `
                     <div class="flex items-center gap-2">
                         <span class="flex-1 min-w-0 text-base font-bold text-white break-all leading-snug">${v.name}</span>
-                        <button type="button" class="detail-toggle-btn w-8 h-8 flex items-center justify-center rounded-lg text-gray-200 shrink-0" title="詳細の表示・非表示"><svg class="detail-chevron w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg></button>
+                        <button type="button" class="detail-toggle-btn w-8 h-8 flex items-center justify-center rounded-lg text-gray-200 shrink-0" title="詳細の表示・非表示" aria-label="詳細の表示・非表示" aria-expanded="false"><svg class="detail-chevron w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg></button>
                         ${dlBtnHtml}
                     </div>
                     <div class="card-details hidden mt-2 pt-2 border-t border-[#e4e4e2]">
@@ -6358,6 +6472,7 @@ const doPlacePart = () => {
 
                 row.querySelector('.detail-toggle-btn').onclick = ev => { ev.stopPropagation(); toggleCardDetails(row); };
                 row.onclick = e => { if (e.target.closest('button')) return; toggleCardDetails(row); };
+                    makeRowKeyboardToggle(row);
                 const dlVenueBtnEl = row.querySelector('.dl-venue-btn');
                 if (dlVenueBtnEl && !isImported) dlVenueBtnEl.onclick = async ev => {
                     ev.stopPropagation();
@@ -6469,7 +6584,7 @@ const doPlacePart = () => {
                 row.className = "flex items-center gap-3 border-2 border-gray-200 rounded-xl p-2.5";
                 row.innerHTML = `
                     <div class="w-12 h-12 bg-black rounded-lg overflow-hidden border border-[#d9d9d7] flex items-center justify-center shrink-0">
-                        <img src="${item.canvas.toDataURL('image/png')}" class="max-w-full max-h-full object-contain">
+                        <img src="${item.canvas.toDataURL('image/png')}" class="max-w-full max-h-full object-contain" alt="">
                     </div>
                     <span class="flex-1 text-base font-bold text-white break-all leading-snug">${item.name}</span>
                     <button type="button" class="picker-up-btn bg-blue-600 hover:bg-blue-500 text-[#ffffff] font-bold px-3.5 py-2.5 rounded-lg text-sm shadow transition active:scale-95 shrink-0">⬆ アップロード</button>
@@ -6524,7 +6639,7 @@ const doPlacePart = () => {
                 row.innerHTML = `
                     <div class="flex items-center gap-2">
                         <span class="flex-1 min-w-0 text-base font-bold text-white break-all leading-snug">${p.name}</span>
-                        <button type="button" class="detail-toggle-btn w-8 h-8 flex items-center justify-center rounded-lg text-gray-200 shrink-0" title="詳細の表示・非表示"><svg class="detail-chevron w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg></button>
+                        <button type="button" class="detail-toggle-btn w-8 h-8 flex items-center justify-center rounded-lg text-gray-200 shrink-0" title="詳細の表示・非表示" aria-label="詳細の表示・非表示" aria-expanded="false"><svg class="detail-chevron w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg></button>
                         ${dlBtnHtml}
                     </div>
                     <div class="card-details hidden mt-2 pt-2 border-t border-[#e4e4e2]">
@@ -6561,6 +6676,7 @@ const doPlacePart = () => {
 
                 row.querySelector('.detail-toggle-btn').onclick = ev => { ev.stopPropagation(); toggleCardDetails(row); };
                 row.onclick = e => { if (e.target.closest('button')) return; toggleCardDetails(row); };
+                    makeRowKeyboardToggle(row);
                 const dlPartBtnEl = row.querySelector('.dl-part-btn');
                 if (dlPartBtnEl && !isImported) dlPartBtnEl.onclick = async ev => {
                     ev.stopPropagation();

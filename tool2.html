@@ -2,7 +2,7 @@
 <html lang="ja">  
 <head>  
  <meta charset="UTF-8">  
- <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">  
+ <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">  
  <title>グリッドメーカー</title>  
    
  <!-- PWA Manifest & Meta -->  
@@ -133,7 +133,19 @@
  display: flex;  
  flex-direction: column;  
  }  
- </style>  
+ 
+ .hit-expand { position: relative; }
+ .hit-expand::after { content: ''; position: absolute; inset: -8px; }
+ .hit-y { position: relative; }
+ .hit-y::after { content: ''; position: absolute; inset: -9px 0; }
+ .hit-l { position: relative; }
+ .hit-l::after { content: ''; position: absolute; inset: -7px -2px -7px -7px; }
+ .hit-r { position: relative; }
+ .hit-r::after { content: ''; position: absolute; inset: -7px -7px -7px -2px; }
+ @media (prefers-reduced-motion: reduce) {
+ *, *::before, *::after { transition: none !important; animation: none !important; }
+ }
+</style>  
 <style>html { font-size: 18px; }</style>
 </head>  
 <body class="bg-slate-950 text-slate-100 flex flex-col h-[100dvh] overflow-hidden font-sans">  
@@ -150,7 +162,7 @@
   
  <header class="bg-slate-900 border-b border-slate-800 px-4 py-2 flex items-center justify-between shrink-0 z-50">  
  <div class="flex items-center gap-2 min-w-0 pr-1">  
- <button id="back-btn" class="hidden text-slate-300 hover:text-white transition w-7 h-7 flex items-center justify-center bg-slate-800 rounded-full border border-slate-700 shadow-sm shrink-0">  
+ <button id="back-btn" aria-label="戻る" class="hidden hit-expand text-slate-300 hover:text-white transition w-7 h-7 flex items-center justify-center bg-slate-800 rounded-full border border-slate-700 shadow-sm shrink-0">  
  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path></svg>  
  </button>  
  <div class="min-w-0">  
@@ -175,7 +187,7 @@
  <!-- STEP 1 -->  
  <div id="step-1" class="step-view active overflow-y-auto hide-scrollbar pb-[env(safe-area-inset-bottom,20px)] bg-slate-950">  
  <div class="p-6 mt-4">  
- <div id="drop-zone" class="w-full max-w-sm mx-auto border-2 border-dashed border-slate-700 rounded-2xl p-10 bg-slate-900/50 hover:bg-slate-900/80 cursor-pointer transition flex flex-col items-center shadow-lg">  
+ <div id="drop-zone" tabindex="0" role="button" class="w-full max-w-sm mx-auto border-2 border-dashed border-slate-700 rounded-2xl p-10 bg-slate-900/50 hover:bg-slate-900/80 cursor-pointer transition flex flex-col items-center shadow-lg">  
  <svg class="w-12 h-12 text-blue-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">  
  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>  
  </svg>  
@@ -199,7 +211,7 @@
  <!-- STEP 1.5 -->  
  <div id="step-1-5" class="step-view hidden">  
  <div class="canvas-container" id="container-1-5">  
- <canvas id="canvas-step1-5" class="absolute inset-0"></canvas>  
+ <canvas id="canvas-step1-5" class="absolute inset-0" tabindex="0"></canvas>  
  <div class="absolute inset-0 pointer-events-none flex items-center justify-center z-10 p-4">  
  <div id="crop-frame" class="border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.6)] box-content relative w-full max-w-[80vw] max-h-[55vh]" style="aspect-ratio: 1 / 1;">  
  <div class="absolute inset-0 border border-white/30 border-dashed m-4"></div>  
@@ -208,7 +220,7 @@
  </div>  
  <div class="controls-panel shrink-0 px-4 pt-5">  
  <div class="flex gap-2 mb-3 max-w-sm mx-auto w-full">  
- <select id="crop-ratio" class="flex-1 bg-slate-800 border border-slate-700 text-white rounded-lg px-2 py-2 text-xs outline-none">  
+ <select id="crop-ratio" class="flex-1 bg-slate-800 border border-slate-700 text-white rounded-lg px-2 py-2 text-xs outline-none focus:border-blue-500">  
  <option value="1">1:1 (正方形)</option>  
  <option value="1.33333">4:3 (標準)</option>  
  <option value="1.77778">16:9 (ワイド)</option>  
@@ -224,7 +236,7 @@
  <button id="crop-exec-btn" class="flex-[1.5] bg-blue-600 hover:bg-blue-500 text-[#ffffff] font-bold py-3.5 rounded-xl shadow-lg text-sm transition">切り抜いて次へ</button>  
  </div>  
  <div class="flex justify-center mt-2">  
- <button id="crop-reset-btn" class="text-[12px] text-white hover:text-white px-4 py-1">位置をリセット</button>  
+ <button id="crop-reset-btn" class="hit-y text-[12px] text-white hover:text-white px-4 py-1">位置をリセット</button>  
  </div>  
  </div>  
  </div>  
@@ -232,7 +244,7 @@
  <!-- STEP 2: 実寸合わせ -->  
  <div id="step-2" class="step-view hidden">  
  <div class="canvas-container" id="container-2">  
- <canvas id="canvas-step2" class="absolute inset-0"></canvas>  
+ <canvas id="canvas-step2" class="absolute inset-0" tabindex="0"></canvas>  
  </div>  
    
  <div class="controls-panel shrink-0 flex flex-col">  
@@ -248,17 +260,17 @@
  </div>  
  </div>  
  <div class="grid grid-cols-3 gap-1">  
- <button type="button" class="preset-base-btn py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[12px] font-bold text-slate-200 transition text-center" data-val="30">1尺</button>  
- <button type="button" class="preset-base-btn py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[12px] font-bold text-slate-200 transition text-center" data-val="60">2尺</button>  
- <button type="button" class="preset-base-btn py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[12px] font-bold text-slate-200 transition text-center" data-val="90">3尺</button>  
+ <button type="button" class="preset-base-btn hit-y py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[12px] font-bold text-slate-200 transition text-center" data-val="30">1尺</button>  
+ <button type="button" class="preset-base-btn hit-y py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[12px] font-bold text-slate-200 transition text-center" data-val="60">2尺</button>  
+ <button type="button" class="preset-base-btn hit-y py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[12px] font-bold text-slate-200 transition text-center" data-val="90">3尺</button>  
  </div>  
  </div>  
   
  <!-- 基準枠の設定（色・太さ・パターン） -->  
  <div class="grid grid-cols-3 gap-1.5 bg-slate-900/80 rounded-xl p-2.5 border border-slate-800 text-[13px]">  
  <div>  
- <label class="block text-[12px] font-bold text-white mb-1">枠の色</label>  
- <select id="base-color-select" class="w-full bg-slate-950 border border-slate-700 text-white rounded p-1 text-xs outline-none">  
+ <label class="block text-[12px] font-bold text-white mb-1" for="base-color-select">枠の色</label>  
+ <select id="base-color-select" class="w-full bg-slate-950 border border-slate-700 text-white rounded p-1 text-xs outline-none focus:border-blue-500">  
  <option value="#22c55e" selected>緑</option>  
  <option value="#ef4444">赤</option>  
  <option value="#0ea5e9">水色</option>  
@@ -268,16 +280,16 @@
  </select>  
  </div>  
  <div>  
- <label class="block text-[12px] font-bold text-white mb-1">線の太さ</label>  
- <select id="base-width-select" class="w-full bg-slate-950 border border-slate-700 text-white rounded p-1 text-xs outline-none">  
+ <label class="block text-[12px] font-bold text-white mb-1" for="base-width-select">線の太さ</label>  
+ <select id="base-width-select" class="w-full bg-slate-950 border border-slate-700 text-white rounded p-1 text-xs outline-none focus:border-blue-500">  
  <option value="normal" selected>標準</option>  
  <option value="thin">細線</option>  
  <option value="thick">太線</option>  
  </select>  
  </div>  
  <div>  
- <label class="block text-[12px] font-bold text-white mb-1">パターン</label>  
- <select id="base-pattern-select" class="w-full bg-slate-950 border border-slate-700 text-white rounded p-1 text-xs outline-none">  
+ <label class="block text-[12px] font-bold text-white mb-1" for="base-pattern-select">パターン</label>  
+ <select id="base-pattern-select" class="w-full bg-slate-950 border border-slate-700 text-white rounded p-1 text-xs outline-none focus:border-blue-500">  
  <option value="dashed" selected>点線</option>  
  <option value="solid">実線</option>  
  <option value="corners">角のみ</option>  
@@ -286,15 +298,15 @@
  </div>  
   
  <div class="flex items-center justify-center gap-2 pt-0.5">  
- <button id="s2-reset" class="text-[12px] bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 py-1 rounded text-slate-300 transition active:scale-95">初期位置に戻す</button>  
- <button id="s2-dim-btn" class="text-[12px] bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 py-1 rounded text-slate-300 transition active:scale-95 flex items-center gap-1">  
+ <button id="s2-reset" class="hit-y text-[12px] bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 py-1 rounded text-slate-300 transition active:scale-95">初期位置に戻す</button>  
+ <button id="s2-dim-btn" class="hit-y text-[12px] bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 py-1 rounded text-slate-300 transition active:scale-95 flex items-center gap-1">  
  <span>画像透過</span>  
- <span id="s2-dim-val" class="font-mono text-cyan-400">100%</span>  
+ <span id="s2-dim-val" class="font-mono text-cyan-600">100%</span>  
  </button>  
  </div>  
  <div id="s2-dim-bar" class="hidden p-2 bg-slate-950/90 rounded-lg border border-slate-800 flex items-center gap-2">  
  <input type="range" id="s2-dim-slider" min="0.1" max="1.0" step="0.05" value="1.0" class="flex-1">  
- <button id="s2-dim-reset" class="text-[13px] bg-slate-800 hover:bg-slate-700 px-2 py-0.5 rounded text-slate-300 border border-slate-700 shrink-0">100%</button>  
+ <button id="s2-dim-reset" class="hit-y text-[13px] bg-slate-800 hover:bg-slate-700 px-2 py-0.5 rounded text-slate-300 border border-slate-700 shrink-0">100%</button>  
  </div>  
  </div>  
   
@@ -310,7 +322,7 @@
  <!-- STEP 3: グリッド調整・出力 -->  
  <div id="step-3" class="step-view hidden">  
  <div class="canvas-container" id="container-3">  
- <canvas id="canvas-step3" class="absolute inset-0"></canvas>  
+ <canvas id="canvas-step3" class="absolute inset-0" tabindex="0"></canvas>  
  </div>  
    
  <div class="controls-panel shrink-0 flex flex-col">  
@@ -328,17 +340,17 @@
  </div>  
  </div>  
  <div class="grid grid-cols-3 gap-1">  
- <button type="button" class="preset-grid-btn py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[12px] font-bold text-slate-200 transition text-center" data-val="30">1尺</button>  
- <button type="button" class="preset-grid-btn py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[12px] font-bold text-slate-200 transition text-center" data-val="60">2尺</button>  
- <button type="button" class="preset-grid-btn py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[12px] font-bold text-slate-200 transition text-center" data-val="90">3尺</button>  
+ <button type="button" class="preset-grid-btn hit-y py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[12px] font-bold text-slate-200 transition text-center" data-val="30">1尺</button>  
+ <button type="button" class="preset-grid-btn hit-y py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[12px] font-bold text-slate-200 transition text-center" data-val="60">2尺</button>  
+ <button type="button" class="preset-grid-btn hit-y py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[12px] font-bold text-slate-200 transition text-center" data-val="90">3尺</button>  
  </div>  
  </div>  
   
  <!-- グリッド外観設定（色・太さ・補助線） -->  
  <div class="grid grid-cols-3 gap-1.5 bg-slate-900/80 rounded-xl p-2.5 border border-slate-800 text-[13px]">  
  <div>  
- <label class="block text-[12px] font-bold text-white mb-1">線の色</label>  
- <select id="grid-color-select" class="w-full bg-slate-950 border border-slate-700 text-white rounded p-1 text-xs outline-none">  
+ <label class="block text-[12px] font-bold text-white mb-1" for="grid-color-select">線の色</label>  
+ <select id="grid-color-select" class="w-full bg-slate-950 border border-slate-700 text-white rounded p-1 text-xs outline-none focus:border-blue-500">  
  <option value="#ef4444" selected>赤</option>  
  <option value="#22c55e">緑</option>  
  <option value="#0ea5e9">水色</option>  
@@ -348,16 +360,16 @@
  </select>  
  </div>  
  <div>  
- <label class="block text-[12px] font-bold text-white mb-1">線の太さ</label>  
- <select id="grid-width-select" class="w-full bg-slate-950 border border-slate-700 text-white rounded p-1 text-xs outline-none">  
+ <label class="block text-[12px] font-bold text-white mb-1" for="grid-width-select">線の太さ</label>  
+ <select id="grid-width-select" class="w-full bg-slate-950 border border-slate-700 text-white rounded p-1 text-xs outline-none focus:border-blue-500">  
  <option value="normal" selected>標準</option>  
  <option value="thin">細線</option>  
  <option value="thick">太線</option>  
  </select>  
  </div>  
  <div>  
- <label class="block text-[12px] font-bold text-white mb-1">分割補助線</label>  
- <select id="grid-subdiv-select" class="w-full bg-slate-950 border border-slate-700 text-white rounded p-1 text-xs outline-none">  
+ <label class="block text-[12px] font-bold text-white mb-1" for="grid-subdiv-select">分割補助線</label>  
+ <select id="grid-subdiv-select" class="w-full bg-slate-950 border border-slate-700 text-white rounded p-1 text-xs outline-none focus:border-blue-500">  
  <option value="0" selected>なし</option>  
  <option value="2">2等分</option>  
  <option value="3">3等分</option>  
@@ -376,17 +388,17 @@
  </label>  
  <label class="flex items-center gap-1 cursor-pointer">  
  <input type="checkbox" id="center-line-checkbox" class="accent-red-500 w-3.5 h-3.5 rounded">  
- <span class="font-bold text-red-400 text-[12px]">中心線</span>  
+ <span class="font-bold text-red-600 text-[12px]">中心線</span>  
  </label>  
- <button id="s3-dim-btn" class="text-[12px] bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2 py-0.5 rounded text-slate-300 transition active:scale-95 flex items-center gap-1">  
+ <button id="s3-dim-btn" class="hit-y text-[12px] bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2 py-0.5 rounded text-slate-300 transition active:scale-95 flex items-center gap-1">  
  <span>透過</span>  
- <span id="s3-dim-val" class="font-mono text-cyan-400">100%</span>  
+ <span id="s3-dim-val" class="font-mono text-cyan-600">100%</span>  
  </button>  
- <button id="s3-reset-pos" class="text-[12px] bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2 py-0.5 rounded text-slate-300 transition active:scale-95">リセット</button>  
+ <button id="s3-reset-pos" class="hit-y text-[12px] bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2 py-0.5 rounded text-slate-300 transition active:scale-95">リセット</button>  
  </div>  
  <div id="s3-dim-bar" class="hidden p-2 bg-slate-950/90 rounded-lg border border-slate-800 flex items-center gap-2">  
  <input type="range" id="s3-dim-slider" min="0.1" max="1.0" step="0.05" value="1.0" class="flex-1">  
- <button id="s3-dim-reset" class="text-[13px] bg-slate-800 hover:bg-slate-700 px-2 py-0.5 rounded text-slate-300 border border-slate-700 shrink-0">100%</button>  
+ <button id="s3-dim-reset" class="hit-y text-[13px] bg-slate-800 hover:bg-slate-700 px-2 py-0.5 rounded text-slate-300 border border-slate-700 shrink-0">100%</button>  
  </div>  
  </div>  
   
@@ -394,16 +406,16 @@
  <div id="tab-adjust" class="tab-content">  
  <div class="bg-slate-900/80 rounded-xl p-4 mb-3 border border-slate-800">  
  <div class="flex justify-between items-center mb-4">  
- <label class="text-[13px] text-white">画像の回転 (水平出し)</label>  
+ <label class="text-[13px] text-white" for="rot-slider">画像の回転 (水平出し)</label>  
  <span id="rot-value" class="text-sm font-bold font-mono text-blue-400">0.0°</span>  
  </div>  
  <div class="flex items-center gap-4">  
- <button id="rot-ccw" class="w-10 h-10 rounded-lg bg-slate-800 flex items-center justify-center shrink-0 active:bg-blue-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path></svg></button>  
+ <button id="rot-ccw" aria-label="左に回転" class="w-10 h-10 rounded-lg bg-slate-800 flex items-center justify-center shrink-0 active:bg-blue-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path></svg></button>  
  <input type="range" id="rot-slider" min="-45" max="45" step="0.1" value="0" class="flex-1">  
- <button id="rot-cw" class="w-10 h-10 rounded-lg bg-slate-800 flex items-center justify-center shrink-0 active:bg-blue-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="transform: scaleX(-1);"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path></svg></button>  
+ <button id="rot-cw" aria-label="右に回転" class="w-10 h-10 rounded-lg bg-slate-800 flex items-center justify-center shrink-0 active:bg-blue-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="transform: scaleX(-1);"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path></svg></button>  
  </div>  
  <div class="flex justify-center mt-4">  
- <button id="rot-reset" class="text-[12px] bg-slate-800 px-4 py-1.5 rounded text-slate-300 hover:bg-slate-700 transition">回転をリセット</button>  
+ <button id="rot-reset" class="hit-y text-[12px] bg-slate-800 px-4 py-1.5 rounded text-slate-300 hover:bg-slate-700 transition">回転をリセット</button>  
  </div>  
  </div>  
  </div>  
@@ -427,12 +439,12 @@
    
  <div id="text-edit-panel" class="hidden bg-slate-900/90 border border-slate-700/80 rounded-xl p-3 space-y-2.5 shadow-lg">  
  <div>  
- <input type="text" id="text-input" placeholder="テキスト内容" enterkeyhint="done" class="w-full bg-slate-950 border border-slate-700 text-white rounded-lg px-3 py-1.5 text-xs focus:border-blue-500 outline-none">  
+ <input type="text" id="text-input" aria-label="テキスト内容" placeholder="テキスト内容" enterkeyhint="done" class="w-full bg-slate-950 border border-slate-700 text-white rounded-lg px-3 py-1.5 text-xs focus:border-blue-500 outline-none">  
  </div>  
    
  <div class="flex items-center gap-2">  
- <label class="text-[12px] text-white w-12">フォント</label>  
- <select id="text-font" class="flex-1 bg-slate-950 border border-slate-700 text-white rounded px-2 py-1 text-xs outline-none">  
+ <label class="text-[12px] text-white w-12" for="text-font">フォント</label>  
+ <select id="text-font" class="flex-1 bg-slate-950 border border-slate-700 text-white rounded px-2 py-1 text-xs outline-none focus:border-blue-500">  
  <option value="'Noto Sans JP', sans-serif">角ゴシック体 (標準)</option>  
  <option value="'Noto Serif JP', serif">明朝体 (格式)</option>  
  <option value="'M PLUS Rounded 1c', sans-serif">丸ゴシック体 (柔らか)</option>  
@@ -441,24 +453,24 @@
  </div>  
   
  <div class="flex items-center gap-2">  
- <label class="text-[12px] text-white w-12">サイズ</label>  
+ <label class="text-[12px] text-white w-12" for="text-size">サイズ</label>  
  <input type="range" id="text-size" min="10" max="500" step="1" class="flex-1">  
  <span id="text-size-val" class="text-xs font-mono text-blue-400 w-9 text-right">40</span>  
  </div>  
   
  <div class="flex items-center gap-2">  
- <label class="text-[12px] text-white w-12">縁取り幅</label>  
+ <label class="text-[12px] text-white w-12" for="text-stroke-width">縁取り幅</label>  
  <input type="range" id="text-stroke-width" min="0" max="100" step="1" value="4" class="flex-1">  
  <span id="text-stroke-val" class="text-xs font-mono text-blue-400 w-9 text-right">4</span>  
  </div>  
   
  <div class="flex justify-between items-center pt-1">  
  <div class="flex items-center gap-2">  
- <label class="text-[12px] text-white">文字色</label>  
+ <label class="text-[12px] text-white" for="text-color">文字色</label>  
  <input type="color" id="text-color" value="#ffffff" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0 p-0">  
  </div>  
  <div class="flex items-center gap-2">  
- <label class="text-[12px] text-white">縁取り色</label>  
+ <label class="text-[12px] text-white" for="text-stroke">縁取り色</label>  
  <input type="color" id="text-stroke" value="#000000" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0 p-0">  
  </div>  
  <button id="text-delete-btn" class="bg-[#450a0a] text-[#fca5a5] hover:bg-[#5c0f0f] px-2.5 py-1 rounded-lg text-xs font-bold border border-[#ef4444] transition">削除</button>  
@@ -468,16 +480,16 @@
  </div>  
   
  <!-- 最下段: タブ切替＆保存ボタン群 -->  
- <div class="border-t border-slate-800 bg-slate-900/95 p-1.5 flex gap-1.5 text-xs font-bold text-white shrink-0">  
- <button class="tab-btn active flex-1 py-2.5 rounded-xl border border-transparent text-center transition flex items-center justify-center gap-1.5" data-target="tab-grid">  
+ <div class="border-t border-slate-800 bg-slate-900/95 p-1.5 flex gap-1.5 text-xs font-bold text-white shrink-0" role="tablist" aria-label="編集タブ">  
+ <button class="tab-btn active flex-1 py-2.5 rounded-xl border border-transparent text-center transition flex items-center justify-center gap-1.5" data-target="tab-grid" role="tab" aria-selected="true" aria-controls="tab-grid">  
  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16M8 4v16M12 4v16M16 4v16"></path></svg>  
  <span>グリッド</span>  
  </button>  
- <button class="tab-btn flex-1 py-2.5 rounded-xl border border-transparent text-center transition flex items-center justify-center gap-1.5" data-target="tab-adjust">  
+ <button class="tab-btn flex-1 py-2.5 rounded-xl border border-transparent text-center transition flex items-center justify-center gap-1.5" data-target="tab-adjust" role="tab" aria-selected="false" aria-controls="tab-adjust">  
  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>  
  <span>回転</span>  
  </button>  
- <button class="tab-btn flex-1 py-2.5 rounded-xl border border-transparent text-center transition flex items-center justify-center gap-1.5" data-target="tab-text">  
+ <button class="tab-btn flex-1 py-2.5 rounded-xl border border-transparent text-center transition flex items-center justify-center gap-1.5" data-target="tab-text" role="tab" aria-selected="false" aria-controls="tab-text">  
  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>  
  <span>文字入れ</span>  
  </button>  
@@ -491,14 +503,14 @@
  </main>  
   
  <!-- ガイド・説明モーダル -->  
- <div id="guide-modal" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-[110] hidden flex-col items-center justify-center p-4">  
+ <div id="guide-modal" role="dialog" aria-modal="true" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-[110] hidden flex-col items-center justify-center p-4">  
  <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 shadow-2xl flex flex-col max-h-[94vh]">  
  <div class="flex justify-between items-center mb-3 shrink-0 border-b border-slate-800 pb-2">  
  <h3 class="text-sm font-bold text-white flex items-center gap-1.5">  
  <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>  
  <span id="guide-modal-title">操作ガイド</span>  
  </h3>  
- <button id="close-guide-btn" class="text-white hover:text-white p-1">  
+ <button id="close-guide-btn" aria-label="閉じる" class="text-white hover:text-white p-1">  
  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>  
  </button>  
  </div>  
@@ -509,9 +521,9 @@
  </div>  
   
  <!-- メニュー モーダル -->  
- <div id="main-menu-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] hidden flex-col items-center justify-center p-4">  
+ <div id="main-menu-modal" role="dialog" aria-modal="true" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] hidden flex-col items-center justify-center p-4">  
  <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-6 shadow-2xl relative">  
- <button id="close-menu-btn" class="absolute top-4 right-4 text-white hover:text-white p-2">  
+ <button id="close-menu-btn" aria-label="閉じる" class="absolute top-4 right-4 text-white hover:text-white p-2">  
  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>  
  </button>  
  <h3 class="text-lg font-bold text-white mb-6">メニュー</h3>  
@@ -530,7 +542,7 @@
  </div>  
   
  <!-- 更新履歴モーダル -->  
- <div id="updates-modal" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-[110] hidden flex-col items-center justify-center p-4">  
+ <div id="updates-modal" role="dialog" aria-modal="true" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-[110] hidden flex-col items-center justify-center p-4">  
  <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-6 shadow-2xl">  
  <h3 class="text-lg font-bold text-white mb-4">更新履歴</h3>  
  <div class="space-y-4 max-h-[50vh] overflow-y-auto text-sm text-slate-300 pr-2 hide-scrollbar">  
@@ -550,7 +562,7 @@
  </div>  
   
  <!-- クレジットモーダル -->  
- <div id="credit-modal" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-[110] hidden flex-col items-center justify-center p-4">  
+ <div id="credit-modal" role="dialog" aria-modal="true" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-[110] hidden flex-col items-center justify-center p-4">  
  <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-6 shadow-2xl">  
  <div class="text-center mb-5">  
  <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-400 mb-3">  
@@ -592,17 +604,17 @@
  </div>  
   
  <!-- 保存モーダル -->  
- <div id="export-modal" class="fixed inset-0 bg-black/95 backdrop-blur-md z-[100] hidden flex-col items-center justify-center p-3">  
+ <div id="export-modal" role="dialog" aria-modal="true" class="fixed inset-0 bg-black/95 backdrop-blur-md z-[100] hidden flex-col items-center justify-center p-3">  
  <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-4 shadow-2xl flex flex-col max-h-[94vh] overflow-y-auto hide-scrollbar">  
  <h3 class="text-base font-bold text-white mb-2 text-center shrink-0">画像を保存</h3>  
   
  <div class="mb-2 shrink-0">  
- <label class="block text-[12px] font-bold text-white mb-1">プロジェクト名（ファイル名）</label>  
+ <label class="block text-[12px] font-bold text-white mb-1" for="export-project-name">プロジェクト名（ファイル名）</label>  
  <input type="text" id="export-project-name" class="w-full bg-slate-950 border border-slate-700 text-white rounded-lg px-2.5 py-1.5 text-xs font-bold focus:border-blue-500 outline-none" placeholder="プロジェクト名を入力">  
  </div>  
   
  <div class="w-full bg-black rounded-xl overflow-hidden mb-2.5 flex items-center justify-center border border-slate-800 h-44 shrink-0">  
- <img id="preview-img" src="" alt="Preview" class="max-w-full max-h-full object-contain block">  
+ <img id="preview-img" src="" alt="保存イメージのプレビュー" class="max-w-full max-h-full object-contain block">  
  </div>  
   
  <!-- 保存形式（JPG / PNG / PDF）を常時表示 -->  
@@ -649,7 +661,7 @@
  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>  
  ファイル保存  
  </button>  
- <button id="save-project-btn" class="w-full bg-green-600 hover:bg-green-500 text-[#ffffff] font-bold py-2.5 rounded-xl transition shadow flex items-center justify-center gap-1.5 text-xs active:scale-95">  
+ <button id="save-project-btn" class="w-full bg-green-700 hover:bg-green-600 text-[#ffffff] font-bold py-2.5 rounded-xl transition shadow flex items-center justify-center gap-1.5 text-xs active:scale-95">  
  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>  
  プロジェクト保存  
  </button>  
@@ -661,7 +673,7 @@
  </div>  
   
  <!-- 名前変更モーダル -->  
- <div id="rename-modal" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-[130] hidden flex-col items-center justify-center p-4">  
+ <div id="rename-modal" role="dialog" aria-modal="true" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-[130] hidden flex-col items-center justify-center p-4">  
  <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-xs p-5 shadow-2xl text-center space-y-3">  
  <h3 id="rename-modal-title" class="text-sm font-bold text-white">プロジェクト名を入力</h3>  
  <input type="text" id="rename-input" class="w-full bg-slate-950 border border-slate-700 text-white rounded-lg p-2.5 text-xs font-bold outline-none text-center focus:border-blue-500">  
@@ -673,7 +685,7 @@
  </div>  
   
  <!-- 共通通知モーダル（ダークモード） -->  
- <div id="alert-modal" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-[140] hidden flex-col items-center justify-center p-4">  
+ <div id="alert-modal" role="dialog" aria-modal="true" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-[140] hidden flex-col items-center justify-center p-4">  
  <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-xs p-5 shadow-2xl text-center space-y-3">  
  <h3 id="alert-modal-title" class="text-sm font-bold text-white">通知</h3>  
  <p id="alert-modal-desc" class="text-xs text-slate-300 leading-relaxed"></p>  
@@ -682,7 +694,7 @@
  </div>  
   
  <!-- 共通確認モーダル（ダークモード） -->  
- <div id="confirm-modal" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-[130] hidden flex-col items-center justify-center p-4">  
+ <div id="confirm-modal" role="dialog" aria-modal="true" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-[130] hidden flex-col items-center justify-center p-4">  
  <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-xs p-5 shadow-2xl text-center space-y-3">  
  <h3 id="confirm-modal-title" class="text-sm font-bold text-white">確認</h3>  
  <p id="confirm-modal-desc" class="text-xs text-slate-300 leading-relaxed"></p>  
@@ -694,7 +706,7 @@
  </div>  
   
  <!-- 終了確認モーダル -->  
- <div id="exit-modal" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-[120] hidden flex-col items-center justify-center p-4">  
+ <div id="exit-modal" role="dialog" aria-modal="true" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-[120] hidden flex-col items-center justify-center p-4">  
  <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-xs p-5 shadow-2xl text-center">  
  <h3 class="text-base font-bold text-white mb-2">ツール一覧へ戻りますか？</h3>  
  <p class="text-xs text-white mb-5 leading-relaxed">保存されていないデータは破棄されます。</p>  
@@ -1007,15 +1019,17 @@
  const dateStr = `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;  
  const elDiv = document.createElement('div');  
  elDiv.className = "bg-slate-900 rounded-xl overflow-hidden border border-slate-800 cursor-pointer hover:border-blue-500 transition shadow relative";  
- elDiv.onclick = () => loadHistory(r.id);  
+ elDiv.onclick = () => loadHistory(r.id);
+ elDiv.tabIndex = 0;
+ elDiv.addEventListener('keydown', e => { if (e.target === elDiv && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); loadHistory(r.id); } });  
  elDiv.innerHTML = `  
  <div class="h-24 bg-black flex items-center justify-center relative">  
- <img src="${r.thumbnail || ''}" class="max-h-full object-contain">  
+ <img src="${r.thumbnail || ''}" alt="" class="max-h-full object-contain">  
  <div class="absolute top-1 right-1 flex gap-1">  
- <button class="rename-history-btn bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-full p-1.5 shadow border border-slate-600" data-id="${r.id}" title="名前変更">  
+ <button class="rename-history-btn hit-l bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-full p-2 shadow border border-slate-600" data-id="${r.id}" title="名前変更" aria-label="名前変更">  
  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>  
  </button>  
- <button class="delete-history-btn bg-red-600 hover:bg-red-500 text-[#ffffff] rounded-full p-1.5 shadow-lg border border-red-400" data-id="${r.id}" title="削除">  
+ <button class="delete-history-btn hit-r bg-red-600 hover:bg-red-500 text-[#ffffff] rounded-full p-2 shadow-lg border border-red-400" data-id="${r.id}" title="削除" aria-label="削除">  
  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>  
  </button>  
  </div>  
@@ -1479,7 +1493,8 @@
  }  
  });  
   
- on('drop-zone', 'click', () => el('file-input')?.click());  
+ on('drop-zone', 'click', () => el('file-input')?.click());
+ on('drop-zone', 'keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el('file-input')?.click(); } });  
  on('file-input', 'change', e => {  
  const file = e.target.files[0];  
  if (file) {  
@@ -1673,12 +1688,14 @@
  btn.addEventListener('click', e => {  
  document.querySelectorAll('.tab-btn').forEach(b => {  
  b.classList.remove('active', 'border-blue-500', 'text-white', 'font-bold');  
- b.classList.add('border-transparent');  
+ b.classList.add('border-transparent');
+ b.setAttribute('aria-selected', 'false');  
  });  
  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));  
  const target = e.currentTarget;  
  target.classList.add('active', 'border-blue-500', 'text-white', 'font-bold');  
- target.classList.remove('border-transparent');  
+ target.classList.remove('border-transparent');
+ target.setAttribute('aria-selected', 'true');  
  const tc = el(target.getAttribute('data-target'));  
  if (tc) tc.classList.add('active');  
  });  
@@ -1740,7 +1757,22 @@
  on('rot-slider', 'input', e => updateRot(e.target.value));  
  on('rot-ccw', 'click', () => { const rs = el('rot-slider'); const v = (appState.rotation || 0) - 0.5; if (rs) rs.value = v; updateRot(v); });  
  on('rot-cw', 'click', () => { const rs = el('rot-slider'); const v = (appState.rotation || 0) + 0.5; if (rs) rs.value = v; updateRot(v); });  
- on('rot-reset', 'click', () => { const rs = el('rot-slider'); if (rs) rs.value = 0; updateRot(0); });  
+ on('rot-reset', 'click', () => { const rs = el('rot-slider'); if (rs) rs.value = 0; updateRot(0); });
+
+ const step3Canvas = el('canvas-step3');
+ if (step3Canvas) step3Canvas.addEventListener('keydown', e => {
+ if (appState.step !== 3 || !appState.selectedTextId) return;
+ const t = appState.texts.find(x => x.id === appState.selectedTextId);
+ if (!t) return;
+ const d = e.shiftKey ? 10 : 1;
+ let used = true;
+ if (e.key === 'ArrowLeft') t.x -= d;
+ else if (e.key === 'ArrowRight') t.x += d;
+ else if (e.key === 'ArrowUp') t.y -= d;
+ else if (e.key === 'ArrowDown') t.y += d;
+ else used = false;
+ if (used) { e.preventDefault(); render(); }
+ });  
   
  on('add-text-btn', 'click', () => {  
  const newId = Date.now();  
@@ -1785,11 +1817,13 @@
  appState.texts.forEach((t, idx) => {  
  const isSel = t.id === appState.selectedTextId;  
  const item = document.createElement('div');  
- item.className = `flex items-center justify-between px-2 py-1.5 rounded text-xs transition cursor-pointer ${isSel ? 'bg-blue-600/30 border border-blue-500 text-[#ffffff] font-bold' : 'bg-slate-800/60 border border-slate-700/60 text-slate-300 hover:bg-slate-800'}`;  
- item.onclick = () => { appState.selectedTextId = t.id; updateTextPanel(); render(); };  
+ item.className = `flex items-center justify-between px-2 py-1.5 rounded text-xs transition cursor-pointer ${isSel ? 'bg-blue-600/30 border border-blue-500 text-[#1c1c1c] font-bold' : 'bg-slate-800/60 border border-slate-700/60 text-slate-300 hover:bg-slate-800'}`;  
+ item.onclick = () => { appState.selectedTextId = t.id; updateTextPanel(); render(); };
+ item.tabIndex = 0;
+ item.addEventListener('keydown', e => { if (e.target === item && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); appState.selectedTextId = t.id; updateTextPanel(); render(); } });  
  item.innerHTML = `  
  <span class="break-all">T${idx + 1}: ${t.text || '(空)'}</span>  
- <button class="del-single-text text-white hover:text-red-400 p-1" data-id="${t.id}">  
+ <button class="del-single-text hit-expand text-white hover:text-red-400 p-1" data-id="${t.id}" aria-label="テキストを削除">  
  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>  
  </button>  
  `;  
@@ -2246,13 +2280,17 @@
  }  
  });  
   
- const openModal = id => {  
- pushModalHistory();  
- const elem = el(id);  
- if (elem) {  
- elem.classList.remove('hidden');  
- elem.classList.add('flex');  
- }  
+ const modalInvokers = {};
+ const openModal = id => {
+ pushModalHistory();
+ const elem = el(id);
+ if (elem) {
+ modalInvokers[id] = document.activeElement;
+ elem.classList.remove('hidden');
+ elem.classList.add('flex');
+ const focusTarget = elem.querySelector('button, input, select, textarea, [tabindex]');
+ if (focusTarget) focusTarget.focus();
+ }
  };  
   
  const closeModal = id => {  
@@ -2260,7 +2298,10 @@
  if (elem) {  
  elem.classList.remove('flex');  
  elem.classList.add('hidden');  
- }  
+ }
+ const invoker = modalInvokers[id];
+ delete modalInvokers[id];
+ if (invoker && document.contains(invoker)) invoker.focus();  
  if (id === 'confirm-modal' && confirmResolve) {  
  const res = confirmResolve;  
  confirmResolve = null;  
@@ -2274,6 +2315,17 @@
  // 履歴消費を防止  
  };  
   
+ document.addEventListener('keydown', e => {
+ if (e.key !== 'Escape') return;
+ const exitModalEl = el('exit-modal');
+ if (exitModalEl && !exitModalEl.classList.contains('hidden')) {
+ exitModalEl.classList.remove('flex');
+ exitModalEl.classList.add('hidden');
+ return;
+ }
+ if (hasOpenModal()) closeAllModals();
+ });
+
  on('confirm-modal-ok-btn', 'click', () => {  
  if (confirmResolve) {  
  const res = confirmResolve;  

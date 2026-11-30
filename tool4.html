@@ -2,7 +2,7 @@
 <html lang="ja">  
 <head>  
  <meta charset="UTF-8">  
- <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">  
+ <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">  
  <title>写真重ねてチェッカー</title>  
    
  <!-- PWA / モバイル対応タグ -->  
@@ -12,7 +12,7 @@
  <meta name="apple-mobile-web-app-title" content="重ねてチェッカー">  
  <meta name="application-name" content="写真重ねてチェッカー">  
  <meta name="theme-color" content="#f4f4f2">  
- <meta name="color-scheme" content="dark">  
+ <meta name="color-scheme" content="light">  
    
  <!-- アプリアイコン & マニフェスト -->  
  <link rel="icon" id="app-favicon" type="image/svg+xml">  
@@ -97,7 +97,7 @@
  .sheet-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 55; opacity: 0; pointer-events: none; transition: opacity 0.3s; }  
  .sheet-overlay.active { opacity: 1; pointer-events: auto; }  
   
- .toolbar-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #6f6f6f; font-size: 12.5px; font-weight: bold; gap: 4px; flex: 1; min-height: 60px; border-radius: 12px; padding: 9px 0 8px; transition: all 0.2s; }  
+ .toolbar-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #6f6f6f; font-size: 12.5px; font-weight: bold; gap: 4px; flex: 1; min-height: 60px; border-radius: 12px; padding: 9px 0 8px; transition: color 0.2s, background-color 0.2s, transform 0.2s; }  
  .toolbar-btn.active { color: #2563eb; background: rgba(37, 99, 235, 0.1); }  
  .toolbar-btn svg { width: 24px; height: 24px; margin: 0 auto; }  
  .toolbar-btn.disabled-btn { opacity: 0.25; pointer-events: none; }
@@ -123,7 +123,24 @@
  backdrop-filter: blur(8px); box-shadow: 0 4px 12px rgba(0,0,0,0.5);   
  transition: transform 0.1s, background-color 0.1s; user-select: none; -webkit-touch-callout: none;  
  }  
- #toggle-ui-btn:active { transform: scale(0.9); background: rgba(37, 99, 235, 0.8); border-color: #2563eb; }  
+ #toggle-ui-btn:active { transform: scale(0.9); background: rgba(37, 99, 235, 0.8); border-color: #2563eb; }
+
+/* Sheet/Modal scroll containment */
+.bottom-sheet .overflow-y-auto, .modal .overflow-y-auto { overscroll-behavior: contain; }
+
+/* Hit-area expansion (visual size unchanged) */
+.hit-expand { position: relative; }
+.hit-expand::after { content: ''; position: absolute; inset: -10px; }
+.delete-history-btn { position: relative; }
+.delete-history-btn::after { content: ''; position: absolute; inset: -8px; }
+.del-single-text { position: relative; }
+.del-single-text::after { content: ''; position: absolute; inset: -11px; }
+#float-undo, #float-redo { position: relative; }
+#float-undo::after, #float-redo::after { content: ''; position: absolute; inset: -2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
  </style>  
 <style>html { font-size: 18px; }</style>
 </head>  
@@ -165,7 +182,7 @@
  </button>
  </div>  
  <div class="flex items-center gap-2">  
- <button id="camera-toggle-btn" class="px-3 py-2 bg-green-600/20 text-green-400 border border-green-500/30 rounded-lg text-[12px] font-bold shadow flex items-center gap-1 transition">  
+ <button id="camera-toggle-btn" class="px-3 py-2 bg-green-600/20 text-green-700 border border-green-500/30 rounded-lg text-[12px] font-bold shadow flex items-center gap-1 transition">  
  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path></svg>  
  カメラ比較  
  </button>  
@@ -184,21 +201,21 @@
    
  <!-- ペン用フローティングボタン (Undo / Redo) -->  
  <div id="pen-floating-buttons" class="hidden absolute top-4 left-4 z-40 flex flex-col gap-3">  
- <button id="float-undo" class="w-10 h-10 bg-gray-800/90 border border-gray-600 rounded-full flex items-center justify-center text-white shadow-lg disabled:opacity-30 disabled:cursor-not-allowed transition" disabled>  
- <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path></svg>  
- </button>  
- <button id="float-redo" class="w-10 h-10 bg-gray-800/90 border border-gray-600 rounded-full flex items-center justify-center text-white shadow-lg disabled:opacity-30 disabled:cursor-not-allowed transition" disabled>  
- <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 10h-10a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6"></path></svg>  
+ <button id="float-undo" aria-label="元に戻す" class="w-10 h-10 bg-gray-800/90 border border-gray-600 rounded-full flex items-center justify-center text-white shadow-lg disabled:opacity-30 disabled:cursor-not-allowed transition" disabled>
+ <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path></svg>
+ </button>
+ <button id="float-redo" aria-label="やり直す" class="w-10 h-10 bg-gray-800/90 border border-gray-600 rounded-full flex items-center justify-center text-white shadow-lg disabled:opacity-30 disabled:cursor-not-allowed transition" disabled>
+ <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 10h-10a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6"></path></svg>
  </button>  
  </div>  
   
  
 <!-- カメラ用フローティングUI（透明度・画面固定・保存） -->
-<div id="camera-ui" class="hidden absolute left-3 right-3 bottom-3 z-40">
+<div id="camera-ui" class="hidden absolute left-3 right-3 z-40" style="bottom: calc(12px + env(safe-area-inset-bottom, 0px));">
   <div class="rounded-2xl px-3 py-2.5 shadow-2xl" style="background: rgba(15,17,23,0.88); backdrop-filter: blur(10px);">
     <div class="flex items-center gap-2">
       <span id="camera-opacity-label" class="text-[12px] font-bold whitespace-nowrap" style="color:#ffffff;">透明度</span>
-      <input type="range" id="camera-opacity-slider" min="0" max="100" step="1" value="100" class="flex-1">
+      <input type="range" id="camera-opacity-slider" aria-label="透明度" min="0" max="100" step="1" value="100" class="flex-1">
       <span id="camera-opacity-val" class="text-[12px] font-mono font-bold w-11 text-right" style="color:#ffffff;">100%</span>
     </div>
     <div class="flex gap-2 mt-2">
@@ -209,8 +226,8 @@
 </div>
 
 <!-- Eye Toggle Button -->  
- <button id="toggle-ui-btn" title="押している間対象画像を非表示">  
- <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>  
+ <button id="toggle-ui-btn" title="押している間対象画像を非表示" aria-label="押している間、対象画像を非表示">
+ <svg class="w-6 h-6" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>  
  </button>  
   
  <!-- Start Screen Overlay -->  
@@ -261,19 +278,19 @@
   
  <!-- Bottom Toolbar (Editor only) -->  
  <footer id="bottom-toolbar" class="hidden">  
- <button class="toolbar-btn" data-sheet="sheet-image" id="tool-btn-image">  
+ <button class="toolbar-btn" data-sheet="sheet-image" id="tool-btn-image" aria-expanded="false" aria-controls="sheet-image">  
  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>  
  画像操作  
  </button>  
- <button class="toolbar-btn" data-sheet="sheet-text" id="tool-btn-text">  
+ <button class="toolbar-btn" data-sheet="sheet-text" id="tool-btn-text" aria-expanded="false" aria-controls="sheet-text">  
  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>  
  テキスト  
  </button>  
- <button class="toolbar-btn" data-sheet="sheet-grid" id="tool-btn-grid">
+ <button class="toolbar-btn" data-sheet="sheet-grid" id="tool-btn-grid" aria-expanded="false" aria-controls="sheet-grid">
  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16M6 4v16M12 4v16M18 4v16"></path></svg>
  グリッド
  </button>
- <button class="toolbar-btn" data-sheet="sheet-pen" id="tool-btn-pen">
+ <button class="toolbar-btn" data-sheet="sheet-pen" id="tool-btn-pen" aria-expanded="false" aria-controls="sheet-pen">
  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
  ペン
  </button>
@@ -287,12 +304,12 @@
  <div class="sheet-overlay" id="sheet-overlay"></div>  
   
  <!-- 1. 画像操作 Sheet (画像変更ボタンをファイル名横に移設) -->  
- <div class="bottom-sheet" id="sheet-image">  
+ <div class="bottom-sheet" id="sheet-image" role="dialog" aria-modal="true">  
  <div class="w-12 h-1 bg-gray-600 rounded-full mx-auto mt-3 mb-2 shrink-0"></div>  
  <div class="px-4 pb-2 border-b border-gray-800 shrink-0 flex text-xs font-medium text-white">  
- <button class="tab-btn active flex-1 py-2" data-target="tab-img1">1枚目(基準)</button>  
- <button class="tab-btn flex-1 py-2" data-target="tab-img2">2枚目(比較)</button>  
- <button class="tab-btn flex-1 py-2" data-target="tab-blend">重ね方</button>  
+ <button class="tab-btn active flex-1 py-2" data-target="tab-img1" role="tab" aria-selected="true">1枚目(基準)</button>
+ <button class="tab-btn flex-1 py-2" data-target="tab-img2" role="tab" aria-selected="false">2枚目(比較)</button>
+ <button class="tab-btn flex-1 py-2" data-target="tab-blend" role="tab" aria-selected="false">重ね方</button>  
  </div>  
  <div class="overflow-y-auto px-4 py-4 hide-scrollbar flex-1 space-y-4">  
    
@@ -314,7 +331,7 @@
  </div>  
  <div>  
  <div class="flex justify-between text-[12px] text-white mb-2"><span>透明度</span><span id="val-alpha1">100%</span></div>  
- <input type="range" id="alpha-img1" min="0" max="1" step="0.01" value="1">  
+ <input type="range" id="alpha-img1" aria-label="1枚目の透明度" min="0" max="1" step="0.01" value="1">  
  </div>  
  <div class="flex gap-2 pt-2 border-t border-gray-700/50">  
  <button id="flip-img1" class="flex-1 bg-gray-700 border border-transparent py-2.5 rounded-lg text-xs font-bold transition active:scale-95">左右反転</button>  
@@ -355,7 +372,7 @@
  </div>  
  <div>  
  <div class="flex justify-between text-[12px] text-white mb-2"><span>透明度</span><span id="val-alpha2">50%</span></div>  
- <input type="range" id="alpha-img2" min="0" max="1" step="0.01" value="0.5">  
+ <input type="range" id="alpha-img2" aria-label="2枚目の透明度" min="0" max="1" step="0.01" value="0.5">  
  </div>  
  <div class="flex gap-2 pt-2 border-t border-gray-700/50">  
  <button id="flip-img2" class="flex-1 bg-gray-700 border border-transparent py-2.5 rounded-lg text-xs font-bold transition active:scale-95">左右反転</button>  
@@ -418,10 +435,10 @@
 </div>  
   
  <!-- 2. テキスト Sheet (フォーカス時コンパクト化対策) -->  
- <div class="bottom-sheet" id="sheet-text">  
+ <div class="bottom-sheet" id="sheet-text" role="dialog" aria-modal="true">  
  <div class="w-12 h-1 bg-gray-600 rounded-full mx-auto mt-3 mb-2 shrink-0"></div>  
  <div class="px-4 pb-2 border-b border-gray-800 shrink-0 flex items-center justify-between">  
- <h3 class="text-sm font-bold text-white">テキスト入れ</h3>  
+ <h2 class="text-sm font-bold text-white">テキスト入れ</h2>  
  <span class="text-[12px] text-white">文字を直接ドラッグ移動可能</span>  
  </div>  
  <div class="overflow-y-auto px-4 py-3 hide-scrollbar flex-1 space-y-2.5 relative">  
@@ -442,14 +459,14 @@
    
  <div id="text-edit-panel" class="hidden bg-slate-900/90 border border-slate-700/80 rounded-xl p-3 space-y-2.5 shadow-lg">  
  <div>  
- <input type="text" id="text-input" placeholder="テキスト内容" enterkeyhint="done" class="w-full bg-slate-950 border border-slate-700 text-white rounded-lg px-3 py-1.5 text-xs focus:border-blue-500 outline-none">  
+ <input type="text" id="text-input" aria-label="テキスト内容" placeholder="テキスト内容" enterkeyhint="done" class="w-full bg-slate-950 border border-slate-700 text-white rounded-lg px-3 py-1.5 text-xs focus:border-blue-500 outline-none">  
  </div>  
    
  <!-- キーボード表示時に自動折りたたみされる詳細オプション -->
  <div id="text-details-container" class="space-y-2.5">
  <div class="flex items-center gap-2">  
  <label class="text-[12px] text-white w-12">フォント</label>  
- <select id="text-font" class="flex-1 bg-slate-950 border border-slate-700 text-white rounded px-2 py-1 text-xs outline-none">  
+ <select id="text-font" aria-label="フォント" class="flex-1 bg-slate-950 border border-slate-700 text-white rounded px-2 py-1 text-xs outline-none focus:border-blue-500">  
  <option value="'Noto Sans JP', sans-serif">角ゴシック体 (標準)</option>  
  <option value="'Noto Serif JP', serif">明朝体 (格式)</option>  
  <option value="'M PLUS Rounded 1c', sans-serif">丸ゴシック体 (柔らか)</option>  
@@ -459,13 +476,13 @@
   
  <div class="flex items-center gap-2">  
  <label class="text-[12px] text-white w-12">サイズ</label>  
- <input type="range" id="text-size" min="10" max="300" step="1" value="40" class="flex-1">  
+ <input type="range" id="text-size" aria-label="サイズ" min="10" max="300" step="1" value="40" class="flex-1">  
  <span id="text-size-val" class="text-xs font-mono text-blue-400 w-9 text-right">40</span>  
  </div>  
   
  <div class="flex items-center gap-2">  
  <label class="text-[12px] text-white w-12">縁取り幅</label>  
- <input type="range" id="text-stroke-width" min="0" max="50" step="1" value="4" class="flex-1">  
+ <input type="range" id="text-stroke-width" aria-label="縁取り幅" min="0" max="50" step="1" value="4" class="flex-1">  
  <span id="text-stroke-val" class="text-xs font-mono text-blue-400 w-9 text-right">4</span>  
  </div>  
   
@@ -488,13 +505,13 @@
 </div>  
   
  <!-- 3. グリッド Sheet -->
- <div class="bottom-sheet" id="sheet-grid">
+ <div class="bottom-sheet" id="sheet-grid" role="dialog" aria-modal="true">
    <div class="w-12 h-1 bg-gray-600 rounded-full mx-auto mt-3 mb-2 shrink-0"></div>
    <div class="px-4 pb-2 border-b border-gray-800 shrink-0 flex items-center justify-between">
-     <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+     <h2 class="text-sm font-bold text-white flex items-center gap-1.5">
        <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16M6 4v16M12 4v16M18 4v16"></path></svg>
        グリッド・センター線設定
-     </h3>
+     </h2>
    </div>
    <div class="overflow-y-auto px-4 py-3 hide-scrollbar flex-1 space-y-3">
      <div class="flex justify-between items-center bg-gray-800/50 p-3 rounded-xl border border-gray-700/50">
@@ -504,7 +521,7 @@
      <div class="bg-gray-800/50 p-3.5 rounded-xl border border-gray-700/50 space-y-3">
        <div class="flex items-center justify-between gap-2">
          <span class="text-xs font-bold text-gray-300 shrink-0">グリッド間隔</span>
-         <select id="grid-size-select" class="bg-gray-950 border border-gray-700 text-white rounded-lg px-3 py-1.5 text-xs outline-none font-bold">
+         <select id="grid-size-select" aria-label="グリッド間隔" class="bg-gray-950 border border-gray-700 text-white rounded-lg px-3 py-1.5 text-xs outline-none font-bold focus:border-blue-500">
            <option value="small" selected>小</option>
            <option value="medium">中</option>
            <option value="large">大</option>
@@ -512,7 +529,7 @@
        </div>
        <div class="flex items-center justify-between gap-2">
          <span class="text-xs font-bold text-gray-300 shrink-0">グリッド線色</span>
-         <select id="grid-color-select" class="bg-gray-950 border border-gray-700 text-white rounded-lg px-3 py-1.5 text-xs outline-none font-bold">
+         <select id="grid-color-select" aria-label="グリッド線色" class="bg-gray-950 border border-gray-700 text-white rounded-lg px-3 py-1.5 text-xs outline-none font-bold focus:border-blue-500">
            <option value="#38bdf8" selected>シアン（水色）</option>
            <option value="#ffffff">白（ホワイト）</option>
            <option value="#ef4444">赤（レッド）</option>
@@ -523,7 +540,7 @@
        </div>
        <div class="flex items-center justify-between gap-2">
          <span class="text-xs font-bold text-gray-300 shrink-0">グリッド線の太さ</span>
-         <select id="grid-width-select" class="bg-gray-950 border border-gray-700 text-white rounded-lg px-3 py-1.5 text-xs outline-none font-bold">
+         <select id="grid-width-select" aria-label="グリッド線の太さ" class="bg-gray-950 border border-gray-700 text-white rounded-lg px-3 py-1.5 text-xs outline-none font-bold focus:border-blue-500">
            <option value="1">細め (1px)</option>
            <option value="1.5" selected>標準 (1.5px)</option>
            <option value="2.5">太め (2.5px)</option>
@@ -535,12 +552,12 @@
          <input type="checkbox" id="grid-subline-toggle" class="accent-cyan-500 w-5 h-5">
        </div>
        <div class="pt-2 border-t border-gray-700/50 flex justify-between items-center">
-         <span class="text-xs font-bold text-rose-500">センター十字線（赤実線）</span>
+         <span class="text-xs font-bold text-rose-600">センター十字線（赤実線）</span>
          <input type="checkbox" id="grid-center-toggle" class="accent-rose-500 w-5 h-5">
        </div>
        <div class="flex items-center justify-between gap-2">
          <span class="text-xs font-bold text-gray-300 shrink-0">センター線の太さ</span>
-         <select id="grid-center-width-select" class="bg-gray-950 border border-gray-700 text-white rounded-lg px-3 py-1.5 text-xs outline-none font-bold">
+         <select id="grid-center-width-select" aria-label="センター線の太さ" class="bg-gray-950 border border-gray-700 text-white rounded-lg px-3 py-1.5 text-xs outline-none font-bold focus:border-blue-500">
            <option value="1.5">極細 (1.5px)</option>
            <option value="2.5" selected>細め (2.5px)</option>
            <option value="3.5">標準 (3.5px)</option>
@@ -554,23 +571,23 @@
 </div>
 
  <!-- 4. ペン Sheet -->  
- <div class="bottom-sheet" id="sheet-pen">  
+ <div class="bottom-sheet" id="sheet-pen" role="dialog" aria-modal="true">  
  <div class="w-12 h-1 bg-gray-600 rounded-full mx-auto mt-3 mb-2 shrink-0"></div>  
- <div class="px-4 pb-2 border-b border-gray-800 shrink-0"><h3 class="text-sm font-bold text-white">ペンツール (フリーハンド)</h3></div>  
+ <div class="px-4 pb-2 border-b border-gray-800 shrink-0"><h2 class="text-sm font-bold text-white">ペンツール (フリーハンド)</h2></div>  
  <div class="overflow-y-auto px-4 py-4 hide-scrollbar flex-1 space-y-4">  
    
  <label class="flex items-center justify-between bg-gray-800/50 p-4 rounded-xl border border-gray-700/50 cursor-pointer">  
  <span class="text-sm font-bold text-gray-200">ペン入力モード</span>  
  <div class="relative inline-flex items-center">  
  <input type="checkbox" id="pen-mode-toggle" class="sr-only peer">  
- <div class="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-500"></div>  
+ <div class="w-11 h-6 bg-gray-700 peer-focus:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-blue-500"></div>  
  </div>  
  </label>  
   
  <div class="bg-gray-800/50 p-4 rounded-xl border border-gray-700/50 space-y-3 opacity-50 pointer-events-none transition-opacity" id="pen-controls">
    <div class="flex items-center justify-between gap-2">
      <span class="text-xs font-bold text-gray-300">ペンの色 / 消しゴム</span>
-     <select id="pen-color-select" class="bg-gray-950 border border-gray-700 text-white rounded-lg px-3 py-1.5 text-xs outline-none font-bold">
+     <select id="pen-color-select" aria-label="ペンの色 / 消しゴム" class="bg-gray-950 border border-gray-700 text-white rounded-lg px-3 py-1.5 text-xs outline-none font-bold focus:border-blue-500">
        <option value="#ef4444" selected>赤色 (Red)</option>
        <option value="#eab308">黄色 (Yellow)</option>
        <option value="#22c55e">緑色 (Green)</option>
@@ -581,7 +598,7 @@
    </div>
    <div class="flex items-center justify-between gap-2">
      <span class="text-xs font-bold text-gray-300">線の太さ</span>
-     <select id="pen-size-select" class="bg-gray-950 border border-gray-700 text-white rounded-lg px-3 py-1.5 text-xs outline-none font-bold">
+     <select id="pen-size-select" aria-label="線の太さ" class="bg-gray-950 border border-gray-700 text-white rounded-lg px-3 py-1.5 text-xs outline-none font-bold focus:border-blue-500">
        <option value="2">細 (2px)</option>
        <option value="5" selected>標準 (5px)</option>
        <option value="10">太 (10px)</option>
@@ -599,11 +616,11 @@
 </div>  
   
  <!-- History / Images Modal -->  
- <div id="history-modal" class="modal">  
+ <div id="history-modal" class="modal" role="dialog" aria-modal="true">  
  <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md p-6 flex flex-col max-h-[94vh] my-auto shadow-2xl relative">  
  <div class="flex justify-between items-center mb-4 shrink-0">  
- <h3 class="text-lg font-bold text-white">📁 プロジェクト・履歴</h3>  
- <button class="close-modal-btn text-white hover:text-white"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>  
+ <h2 class="text-lg font-bold text-white">📁 プロジェクト・履歴</h2>
+ <button class="close-modal-btn hit-expand text-white hover:text-white" aria-label="閉じる"><svg class="w-6 h-6" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>  
  </div>  
    
  <div class="flex flex-col gap-2.5 mb-4 shrink-0">  
@@ -613,8 +630,8 @@
  </button>  
  </div> 
  <div class="flex gap-2 mb-2 bg-slate-950 p-1 rounded-xl border border-slate-800 shrink-0 text-xs font-bold">
-   <button id="tab-btn-saved" class="flex-1 py-1.5 rounded-lg bg-indigo-600 text-[#ffffff]">⭐ 保存プロジェクト</button>
-   <button id="tab-btn-recent" class="flex-1 py-1.5 rounded-lg text-white">🕒 最近の履歴</button>
+   <button id="tab-btn-saved" class="flex-1 py-1.5 rounded-lg bg-indigo-600 text-[#ffffff]" role="tab" aria-selected="true">⭐ 保存プロジェクト</button>
+   <button id="tab-btn-recent" class="flex-1 py-1.5 rounded-lg text-white" role="tab" aria-selected="false">🕒 最近の履歴</button>
  </div>
  <div id="modal-saved-list" class="overflow-y-auto hide-scrollbar flex-1 space-y-2 min-h-[180px]"></div>
  <div id="modal-recent-list" class="hidden overflow-y-auto hide-scrollbar flex-1 space-y-2 min-h-[180px]"></div>  
@@ -622,10 +639,10 @@
  </div>  
   
  <!-- Settings Menu Modal -->  
- <div id="settings-menu-modal" class="modal">  
+ <div id="settings-menu-modal" class="modal" role="dialog" aria-modal="true">  
  <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-sm p-6 shadow-2xl relative my-auto">  
- <button class="close-modal-btn absolute top-4 right-4 text-white hover:text-white"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>  
- <h3 class="text-lg font-bold text-white mb-6">設定</h3>  
+ <button class="close-modal-btn hit-expand absolute top-4 right-4 text-white hover:text-white" aria-label="閉じる"><svg class="w-6 h-6" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+ <h2 class="text-lg font-bold text-white mb-6">設定</h2>  
  <div class="space-y-2">  
  <button id="menu-start-btn" class="w-full bg-gray-800 hover:bg-gray-700 text-left px-4 py-3.5 rounded-xl text-sm font-medium transition flex items-center gap-3 text-white">  
  <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>  
@@ -644,10 +661,10 @@
  </div>  
   
  <!-- Export Modal -->  
- <div id="export-modal" class="modal">  
+ <div id="export-modal" class="modal" role="dialog" aria-modal="true">  
  <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md p-4 shadow-2xl flex flex-col max-h-[92vh] my-auto">  
- <h3 class="text-base font-bold text-white mb-2 text-center">保存・プロジェクト</h3>
- <button id="modal-save-project-btn" class="w-full mb-2.5 py-2.5 bg-amber-500/20 border border-amber-500/40 hover:bg-amber-500/30 text-amber-300 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition active:scale-95">
+ <h2 class="text-base font-bold text-white mb-2 text-center">保存・プロジェクト</h2>
+ <button id="modal-save-project-btn" class="w-full mb-2.5 py-2.5 bg-amber-500/20 border border-amber-500/40 hover:bg-amber-500/30 text-amber-700 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition active:scale-95">
  <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path></svg>
  ⭐ 名前をつけてプロジェクト保存
  </button>  
@@ -693,10 +710,10 @@
  </div>
  </div>
 
- <div id="save-project-modal" class="modal" style="z-index: 125;" onclick="event.stopPropagation();">
+ <div id="save-project-modal" class="modal" role="dialog" aria-modal="true" style="z-index: 125;" onclick="event.stopPropagation();">
  <div class="bg-slate-900 border border-slate-700 rounded-3xl p-5 w-full max-w-xs shadow-2xl text-center space-y-3 my-auto">
-   <h3 class="text-sm font-bold text-white">プロジェクト名をつけて保存</h3>
-   <input type="text" id="proj-name-input" placeholder="例: 祭壇チェック1" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-xs text-white text-center font-bold outline-none focus:border-indigo-500">
+   <h2 class="text-sm font-bold text-white">プロジェクト名をつけて保存</h2>
+   <input type="text" id="proj-name-input" aria-label="プロジェクト名" placeholder="例: 祭壇チェック1" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-xs text-white text-center font-bold outline-none focus:border-indigo-500">
    <div class="grid grid-cols-2 gap-2 pt-1">
      <button id="btn-proj-cancel" class="bg-slate-800 text-slate-300 py-2 rounded-xl text-xs font-bold active:scale-95 transition">キャンセル</button>
      <button id="btn-proj-ok" class="bg-indigo-600 text-[#ffffff] py-2 rounded-xl text-xs font-bold active:scale-95 transition">保存</button>
@@ -705,18 +722,18 @@
  </div>  
 
  <!-- 共通通知モーダル -->
- <div id="alert-modal" class="modal" style="z-index: 120;">
+ <div id="alert-modal" class="modal" role="dialog" aria-modal="true" style="z-index: 120;">
  <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-xs p-5 shadow-2xl text-center space-y-3">
- <h3 id="alert-modal-title" class="text-sm font-bold text-white">通知</h3>
+ <h2 id="alert-modal-title" class="text-sm font-bold text-white">通知</h2>
  <p id="alert-modal-desc" class="text-xs text-gray-300 leading-relaxed"></p>
  <button onclick="if(alertModalResolve){alertModalResolve(); alertModalResolve=null;} closeModal('alert-modal');" class="w-full bg-blue-600 hover:bg-blue-500 text-[#ffffff] font-bold py-2.5 rounded-xl text-xs transition shadow mt-2">OK</button>
  </div>
  </div>
 
  <!-- 共通確認モーダル -->
- <div id="confirm-modal" class="modal" style="z-index: 120;">
+ <div id="confirm-modal" class="modal" role="dialog" aria-modal="true" style="z-index: 120;">
  <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-xs p-5 shadow-2xl text-center space-y-3">
- <h3 id="confirm-modal-title" class="text-sm font-bold text-white">確認</h3>
+ <h2 id="confirm-modal-title" class="text-sm font-bold text-white">確認</h2>
  <p id="confirm-modal-desc" class="text-xs text-gray-300 leading-relaxed"></p>
  <div class="grid grid-cols-2 gap-2 pt-2">
  <button onclick="if(confirmModalResolve){confirmModalResolve(false); confirmModalResolve=null;} closeModal('confirm-modal');" class="w-full bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold py-2.5 rounded-xl border border-gray-700 text-xs transition active:scale-95">キャンセル</button>
@@ -726,9 +743,9 @@
  </div>  
   
  <!-- 終了確認モーダル -->  
- <div id="exit-modal" class="modal">  
+ <div id="exit-modal" class="modal" role="dialog" aria-modal="true">  
  <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-xs p-5 shadow-2xl text-center my-auto">  
- <h3 class="text-base font-bold text-white mb-2">ツール一覧へ戻りますか？</h3>  
+ <h2 class="text-base font-bold text-white mb-2">ツール一覧へ戻りますか？</h2>  
  <p class="text-xs text-white mb-5 leading-relaxed">保存されていないデータは破棄されます。</p>  
  <div class="grid grid-cols-2 gap-2">  
  <button id="exit-cancel-btn" class="w-full bg-gray-800 hover:bg-gray-700 text-white font-bold py-2.5 rounded-xl border border-gray-700 text-xs transition">  
@@ -742,9 +759,9 @@
  </div>  
   
  <!-- Info Modals -->  
- <div id="updates-modal" class="modal">  
+ <div id="updates-modal" class="modal" role="dialog" aria-modal="true">  
  <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md p-6 shadow-2xl my-auto">  
- <h3 class="text-lg font-bold text-white mb-4">更新履歴</h3>  
+ <h2 class="text-lg font-bold text-white mb-4">更新履歴</h2>  
  <div class="space-y-4 max-h-[50vh] overflow-y-auto text-sm text-gray-300 pr-2 hide-scrollbar">  
  <div>  
  <p class="font-bold text-blue-400">v1.2.5</p>  
@@ -754,12 +771,12 @@
  <button class="close-modal-btn w-full mt-6 bg-gray-800 hover:bg-gray-700 text-white font-bold py-3 rounded-xl transition border border-gray-700">閉じる</button>  
  </div>  
  </div>  
- <div id="credit-modal" class="modal">  
+ <div id="credit-modal" class="modal" role="dialog" aria-modal="true">  
  <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md p-6 shadow-2xl text-center my-auto">  
  <div class="w-16 h-16 bg-blue-600 rounded-2xl mx-auto mb-4 flex items-center justify-center shadow-lg transform rotate-3">  
  <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>  
  </div>  
- <h3 class="text-xl font-bold text-white mb-1">写真重ねてチェッカー</h3>  
+ <h2 class="text-xl font-bold text-white mb-1">写真重ねてチェッカー</h2>  
  <p class="text-xs text-blue-400 font-mono mb-4">v1.2.5</p>  
  <div class="text-xs text-gray-300 space-y-2 mb-6 border-t border-gray-700/50 pt-4 text-left bg-gray-950/60 p-4 rounded-xl">  
  <p><span class="text-white">製作者:</span> <span class="font-bold text-white">関貴文</span></p>  
@@ -828,6 +845,7 @@
  const bindChange = (id, handler) => { const el = document.getElementById(id); if (el) el.addEventListener('change', handler); };
 
  let alertModalResolve = null;
+ let focusAfterAlertEl = null;
  function showAlertModal(desc, title = '通知') {
    return new Promise(resolve => {
      alertModalResolve = resolve;
@@ -1002,11 +1020,10 @@
  });  
  const l2 = new Promise(r => {  
  if(!s.img2Data) return r();  
- const img = new Image(); img.onload = () => {   
- state.img2.obj = img; state.img2.loaded = true;   
- const p2 = document.getElementById('panel-img2');  
- if (p2) p2.classList.remove('opacity-50','pointer-events-none');   
- r();   
+ const img = new Image(); img.onload = () => {
+ state.img2.obj = img; state.img2.loaded = true;
+ setPanelEnabled(document.getElementById('panel-img2'), true);
+ r();
  };   
  img.src = s.img2Data;  
  });  
@@ -1026,7 +1043,14 @@
  };  
  }  
   
- function renderHistoryList() {
+ function setPanelEnabled(panel, enabled) {
+  if (!panel) return;
+  panel.classList.toggle('opacity-50', !enabled);
+  panel.classList.toggle('pointer-events-none', !enabled);
+  panel.querySelectorAll('input, select, button, textarea').forEach(el => { el.disabled = !enabled; });
+}
+
+function renderHistoryList() {
    if (!db) return;
    db.transaction('history', 'readonly').objectStore('history').getAll().onsuccess = e => {
      const all = e.target.result.sort((a,b) => b.timestamp - a.timestamp);
@@ -1037,8 +1061,8 @@
      const recents = all.filter(x => !x.isFavorite);
      const createItem = (r) => `
        <div class='flex items-center justify-between bg-slate-800 border border-slate-700 p-2 rounded-xl'>
-         <div class='flex items-center gap-2 flex-1 min-w-0 cursor-pointer' onclick='loadHistory("${r.id}")'>
-           <img src='${r.thumbnail}' class='w-11 h-11 rounded-lg object-cover bg-black shrink-0'>
+         <div class='flex items-center gap-2 flex-1 min-w-0'>
+           <img src='${r.thumbnail}' alt='${(r.name || r.img1Name || '').replace(/'/g, '')}' class='w-11 h-11 rounded-lg object-cover bg-black shrink-0'>
            <div class='min-w-0 flex-1'>
              <p class='text-[13px] font-bold text-white break-all leading-snug'>${r.name || r.img1Name}</p>
              <p class='text-[12px] text-white'>${new Date(r.timestamp).toLocaleDateString('ja-JP')} ${new Date(r.timestamp).toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'})}</p>
@@ -1046,7 +1070,7 @@
          </div>
          <div class='flex gap-1.5 ml-2 shrink-0'>
            <button onclick='loadHistory("${r.id}")' class='px-2.5 py-1 bg-indigo-900/60 border border-indigo-500/40 text-white rounded-lg text-xs font-bold'>呼出</button>
-           <button class='delete-history-btn w-7 h-7 bg-[#450a0a] border border-[#ef4444] text-[#fca5a5] rounded-lg flex items-center justify-center text-xs' data-id='${r.id}'>×</button>
+           <button class='delete-history-btn w-7 h-7 bg-[#450a0a] border border-[#ef4444] text-[#fca5a5] rounded-lg flex items-center justify-center text-xs' data-id='${r.id}' aria-label='この履歴を削除'>×</button>
          </div>
        </div>
      `;
@@ -1111,8 +1135,8 @@
  processEdges(img, imgState);  
  const ub1 = document.getElementById('upload-box-1');  
  if (ub1) ub1.innerHTML = `  
- <img src="${ev.target.result}" class="w-full h-full object-cover rounded-2xl opacity-50 absolute inset-0">  
- <div class="relative z-10 flex flex-col items-center">  
+ <img src="${ev.target.result}" alt="" class="w-full h-full object-cover rounded-2xl opacity-50 absolute inset-0">
+ <div class="relative z-10 flex flex-col items-center">
  <span class="bg-green-600 text-[#ffffff] text-[12px] font-bold px-2 py-1 rounded mb-2">基準画像セット完了</span>  
  <button class="bg-gray-800 border border-gray-600 text-white text-xs px-3 py-1 rounded-lg load-img-btn" data-target="1">変更</button>  
  </div>`;  
@@ -1122,13 +1146,12 @@
  if(num === 2) {  
  const ub2 = document.getElementById('upload-box-2');  
  if (ub2) ub2.innerHTML = `  
- <img src="${ev.target.result}" class="w-full h-full object-cover rounded-2xl opacity-50 absolute inset-0">  
- <div class="relative z-10 flex flex-col items-center">  
+ <img src="${ev.target.result}" alt="" class="w-full h-full object-cover rounded-2xl opacity-50 absolute inset-0">
+ <div class="relative z-10 flex flex-col items-center">
  <span class="bg-green-600 text-[#ffffff] text-[12px] font-bold px-2 py-1 rounded mb-2">比較画像セット完了</span>  
  <button class="bg-gray-800 border border-gray-600 text-white text-xs px-3 py-1 rounded-lg load-img-btn" data-target="2">変更</button>  
  </div>`;  
- const p2 = document.getElementById('panel-img2');  
- if (p2) p2.classList.remove('opacity-50', 'pointer-events-none');  
+ setPanelEnabled(document.getElementById('panel-img2'), true);
  const v2 = document.getElementById('vis-img2'); if (v2) v2.checked = true;
  state.target = 2;
  const tgt = document.querySelector(`input[name="target-img"][value="2"]`);  
@@ -1171,6 +1194,8 @@
  bindClick('top-history-btn', () => openModal('history-modal'));
  bindClick('header-history-btn', () => openModal('history-modal'));
  bindClick('tab-btn-saved', () => {
+   document.getElementById('tab-btn-saved')?.setAttribute('aria-selected', 'true');
+   document.getElementById('tab-btn-recent')?.setAttribute('aria-selected', 'false');
    document.getElementById('tab-btn-saved')?.classList.replace('bg-slate-800', 'bg-indigo-600');
    document.getElementById('tab-btn-saved')?.classList.replace('text-white', 'text-white');
    document.getElementById('tab-btn-recent')?.classList.replace('bg-indigo-600', 'bg-slate-800');
@@ -1179,6 +1204,8 @@
    document.getElementById('modal-recent-list')?.classList.add('hidden');
  });
  bindClick('tab-btn-recent', () => {
+   document.getElementById('tab-btn-recent')?.setAttribute('aria-selected', 'true');
+   document.getElementById('tab-btn-saved')?.setAttribute('aria-selected', 'false');
    document.getElementById('tab-btn-recent')?.classList.replace('bg-slate-800', 'bg-indigo-600');
    document.getElementById('tab-btn-recent')?.classList.replace('text-white', 'text-white');
    document.getElementById('tab-btn-saved')?.classList.replace('bg-indigo-600', 'bg-slate-800');
@@ -1207,9 +1234,9 @@
  const b = document.getElementById('camera-toggle-btn');  
  if (b) {  
    b.classList.replace('bg-red-600/20', 'bg-green-600/20');  
-   b.classList.replace('text-red-400', 'text-green-400');  
+   b.classList.replace('text-red-700', 'text-green-700');  
    b.classList.replace('border-green-500/30', 'border-green-500/30');  
-   b.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path></svg>カメラ比較';  
+   b.innerHTML = '<svg class="w-3.5 h-3.5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path></svg>カメラ比較';  
  }  
    
  document.getElementById('start-overlay')?.classList.remove('hidden');  
@@ -1304,12 +1331,15 @@
  document.querySelectorAll('.bottom-sheet').forEach(s => s.classList.remove('active'));  
  const btnText = document.querySelector('[data-sheet="sheet-text"]');  
  if (btnText) btnText.classList.add('active');  
- const sheetText = document.getElementById('sheet-text');  
- if (sheetText) {  
- sheetText.classList.add('active');  
- pushWindowHistory();  
- }  
- const overlay = document.getElementById('sheet-overlay');  
+ const sheetText = document.getElementById('sheet-text');
+ if (sheetText) {
+ sheetText.classList.add('active');
+ pushWindowHistory();
+ sheetOpener = btnText;
+ syncToolbarExpanded();
+ focusFirstInSheet(sheetText);
+ }
+ const overlay = document.getElementById('sheet-overlay');
  if (overlay) overlay.classList.add('active');  
  document.getElementById('pen-floating-buttons')?.classList.replace('flex', 'hidden');  
  updateTextPanel();  
@@ -1556,7 +1586,8 @@
  ctx.restore();  
  }  
   
- setInterval(() => { if (state.blend === 'flicker' && !state.edgeMode) { state.flickerState = state.flickerState === 0 ? 1 : 0; render(); } }, 300);  
+ const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+ setInterval(() => { if (state.blend === 'flicker' && !state.edgeMode && !reduceMotionQuery.matches) { state.flickerState = state.flickerState === 0 ? 1 : 0; render(); } }, 300);  
   
  // ------------------ UI Binding ------------------  
  document.querySelectorAll('input[name="eye-target-img"]').forEach(r => {  
@@ -1586,10 +1617,17 @@
  state.img2.tempVisOff = false;  
  render();   
  };  
- toggleUIBtn.addEventListener('pointerdown', pressAction);  
- toggleUIBtn.addEventListener('pointerup', releaseAction);  
- toggleUIBtn.addEventListener('pointerleave', releaseAction);  
- toggleUIBtn.addEventListener('pointercancel', releaseAction);  
+ toggleUIBtn.addEventListener('pointerdown', pressAction);
+ toggleUIBtn.addEventListener('pointerup', releaseAction);
+ toggleUIBtn.addEventListener('pointerleave', releaseAction);
+ toggleUIBtn.addEventListener('pointercancel', releaseAction);
+ toggleUIBtn.addEventListener('keydown', e => {
+   if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); pressAction(e); }
+ });
+ toggleUIBtn.addEventListener('keyup', e => {
+   if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); releaseAction(e); }
+ });
+ toggleUIBtn.addEventListener('blur', releaseAction);
  }  
   
  function updateFlipBtn(num) {  
@@ -1643,14 +1681,12 @@
  bindChange('edge-mode', e => { state.edgeMode = e.target.checked; render(); });  
   
  // Pen Sheet  
- bindChange('pen-mode-toggle', e => {  
- state.penMode = e.target.checked;  
- const pControls = document.getElementById('pen-controls');  
- if(pControls) {  
- pControls.classList.toggle('opacity-50', !state.penMode);  
- pControls.classList.toggle('pointer-events-none', !state.penMode);  
- }  
- });  
+ bindChange('pen-mode-toggle', e => {
+ state.penMode = e.target.checked;
+ setPanelEnabled(document.getElementById('pen-controls'), state.penMode);
+ });
+ setPanelEnabled(document.getElementById('panel-img2'), false);
+ setPanelEnabled(document.getElementById('pen-controls'), false);  
  bindChange('pen-size-select', e => state.penSize = parseInt(e.target.value));
  bindChange('pen-color-select', e => {
    const val = e.target.value;
@@ -1682,14 +1718,22 @@
  }  
  state.texts.forEach((t, idx) => {  
  const isSel = t.id === state.selectedTextId;  
- const item = document.createElement('div');  
- item.className = `flex items-center justify-between px-2 py-1.5 rounded text-xs transition cursor-pointer ${isSel ? 'bg-blue-600/30 border border-blue-500 text-[#ffffff] font-bold' : 'bg-slate-800/60 border border-slate-700/60 text-slate-300 hover:bg-slate-800'}`;  
- item.onclick = () => { state.selectedTextId = t.id; updateTextPanel(); render(); };  
- item.innerHTML = `  
- <span class="break-all">T${idx + 1}: ${t.text || '(空)'}</span>  
- <button class="del-single-text text-white hover:text-red-400 p-1" data-id="${t.id}">  
- <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>  
- </button>  
+ const item = document.createElement('div');
+ item.className = `flex items-center justify-between px-2 py-1.5 rounded text-xs transition cursor-pointer ${isSel ? 'bg-blue-600/30 border border-blue-500 text-[#ffffff] font-bold' : 'bg-slate-800/60 border border-slate-700/60 text-slate-300 hover:bg-slate-800'}`;
+ item.setAttribute('tabindex', '0');
+ item.setAttribute('role', 'button');
+ item.setAttribute('aria-label', `テキスト${idx + 1}を選択`);
+ const selectItem = () => { state.selectedTextId = t.id; updateTextPanel(); render(); };
+ item.onclick = selectItem;
+ item.addEventListener('keydown', e => {
+   if (e.target.closest('.del-single-text')) return;
+   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectItem(); }
+ });
+ item.innerHTML = `
+ <span class="break-all">T${idx + 1}: ${t.text || '(空)'}</span>
+ <button class="del-single-text text-white hover:text-red-400 p-1" data-id="${t.id}" aria-label="このテキストを削除">
+ <svg class="w-3.5 h-3.5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+ </button>
  `;  
  list.appendChild(item);  
  });  
@@ -1798,12 +1842,27 @@
    ensureHistoryGuards();
  }
 
+ let sheetOpener = null;
+ function syncToolbarExpanded() {
+   document.querySelectorAll('.toolbar-btn[data-sheet]').forEach(b => {
+     const sheet = document.getElementById(b.getAttribute('data-sheet'));
+     b.setAttribute('aria-expanded', sheet && sheet.classList.contains('active') ? 'true' : 'false');
+   });
+ }
+ function focusFirstInSheet(sheet) {
+   if (!sheet) return;
+   const f = sheet.querySelector('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])');
+   if (f) setTimeout(() => f.focus(), 60);
+ }
+
  function closeAllActiveWindows() {
    const activeElements = document.querySelectorAll('.bottom-sheet.active, .modal.active');
    if (activeElements.length === 0) return false;
 
    document.querySelectorAll('.bottom-sheet, .sheet-overlay, .toolbar-btn').forEach(el => el.classList.remove('active'));
    document.querySelectorAll('.modal').forEach(m => m.classList.remove('active'));
+   syncToolbarExpanded();
+   if (sheetOpener && document.contains(sheetOpener)) { const op = sheetOpener; sheetOpener = null; setTimeout(() => op.focus(), 50); }
    document.getElementById('pen-floating-buttons')?.classList.replace('flex', 'hidden');
    if (state.selectedTextId) { state.selectedTextId = null; updateTextPanel(); render(); }
 
@@ -1869,17 +1928,20 @@
    return;
  }
 
- if (e.currentTarget.classList.contains('active')) {  
- closeAllActiveWindows(true);  
- } else {  
- document.querySelectorAll('.toolbar-btn').forEach(b => b.classList.remove('active'));  
- document.querySelectorAll('.bottom-sheet').forEach(s => s.classList.remove('active'));  
- e.currentTarget.classList.add('active');  
- const tEl = document.getElementById(target);   
- if(tEl) {  
- tEl.classList.add('active');  
- pushWindowHistory();  
- }  
+ if (e.currentTarget.classList.contains('active')) {
+ closeAllActiveWindows(true);
+ } else {
+ document.querySelectorAll('.toolbar-btn').forEach(b => b.classList.remove('active'));
+ document.querySelectorAll('.bottom-sheet').forEach(s => s.classList.remove('active'));
+ e.currentTarget.classList.add('active');
+ const tEl = document.getElementById(target);
+ if(tEl) {
+ tEl.classList.add('active');
+ pushWindowHistory();
+ sheetOpener = e.currentTarget;
+ focusFirstInSheet(tEl);
+ }
+ syncToolbarExpanded();  
  const so = document.getElementById('sheet-overlay');   
  if(so) so.classList.add('active');  
    
@@ -1891,12 +1953,13 @@
    
  bindClick('sheet-overlay', () => closeAllActiveWindows(true));  
    
- document.querySelectorAll('.bottom-sheet .tab-btn').forEach(btn => {  
- btn.addEventListener('click', e => {  
- const parent = e.target.closest('.bottom-sheet');  
- parent.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));  
- parent.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));  
- e.target.classList.add('active');  
+ document.querySelectorAll('.bottom-sheet .tab-btn').forEach(btn => {
+ btn.addEventListener('click', e => {
+ const parent = e.target.closest('.bottom-sheet');
+ parent.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
+ parent.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+ e.target.classList.add('active');
+ e.target.setAttribute('aria-selected', 'true');
  const tEl = document.getElementById(e.target.getAttribute('data-target'));  
  if(tEl) tEl.classList.add('active');  
  });  
@@ -1915,8 +1978,8 @@
      const cChk = document.getElementById('grid-center-toggle'); if (cChk) cChk.checked = false;
      const b = document.getElementById('camera-toggle-btn');
      if (b) {
-       b.classList.replace('bg-green-600/20', 'bg-red-600/20'); b.classList.replace('text-green-400', 'text-red-400'); b.classList.replace('border-green-500/30', 'border-red-500/30');
-       b.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>カメラ終了';
+       b.classList.replace('bg-green-600/20', 'bg-red-600/20'); b.classList.replace('text-green-700', 'text-red-700'); b.classList.replace('border-green-500/30', 'border-red-500/30');
+       b.innerHTML = '<svg class="w-3.5 h-3.5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>カメラ終了';
      }
      if (canvas) canvas.style.backgroundColor = 'transparent';
      state.img2.vis = false;
@@ -1944,13 +2007,18 @@
    if (!state.img1.loaded && !state.isGridCameraMode) return showAlertModal('保存する画像がありません。', '注意');
    const defName = state.img1.name ? state.img1.name.replace(/\.[^.]+$/, '') : (state.isGridCameraMode ? 'グリッドカメラ' : 'プロジェクト');
    const inp = document.getElementById('proj-name-input');
-   if (inp) inp.value = defName;
+   if (inp) { inp.value = defName; inp.removeAttribute('aria-invalid'); }
    openModal('save-project-modal');
  });
  bindClick('btn-proj-cancel', () => closeModal('save-project-modal'));
  bindClick('btn-proj-ok', () => {
-   const name = document.getElementById('proj-name-input')?.value.trim();
-   if (!name) return showAlertModal('名前を入力してください。', '入力エラー');
+   const inp = document.getElementById('proj-name-input');
+   const name = inp?.value.trim();
+   if (!name) {
+     if (inp) { inp.setAttribute('aria-invalid', 'true'); focusAfterAlertEl = inp; }
+     return showAlertModal('名前を入力してください。', '入力エラー');
+   }
+   if (inp) inp.removeAttribute('aria-invalid');
    const cleanName = name;
    closeModal('save-project-modal');
    const toDataURL = (img) => {
@@ -2068,8 +2136,8 @@ bindClick('camera-save-btn', () => {
  state.mode = 'camera';  
  const b = document.getElementById('camera-toggle-btn');  
  if (b) {  
- b.classList.replace('bg-green-600/20', 'bg-red-600/20'); b.classList.replace('text-green-400', 'text-red-400'); b.classList.replace('border-green-500/30', 'border-red-500/30');  
- b.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>カメラ終了';  
+ b.classList.replace('bg-green-600/20', 'bg-red-600/20'); b.classList.replace('text-green-700', 'text-red-700'); b.classList.replace('border-green-500/30', 'border-red-500/30');  
+ b.innerHTML = '<svg class="w-3.5 h-3.5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>カメラ終了';  
  }  
  if (canvas) canvas.style.backgroundColor = 'transparent';  
  state.img2.vis = false;   
@@ -2095,9 +2163,9 @@ bindClick('camera-save-btn', () => {
      const b = document.getElementById('camera-toggle-btn');
      if (b) {
        b.classList.replace('bg-red-600/20', 'bg-green-600/20');
-       b.classList.replace('text-red-400', 'text-green-400');
+       b.classList.replace('text-red-700', 'text-green-700');
        b.classList.replace('border-green-500/30', 'border-green-500/30');
-       b.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path></svg>カメラ比較';
+       b.innerHTML = '<svg class="w-3.5 h-3.5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path></svg>カメラ比較';
      }
      if (canvas) canvas.style.backgroundColor = '';
      setCameraUI(false); setCameraFrozen(false); canvas.style.opacity = '';
@@ -2111,23 +2179,55 @@ bindClick('camera-save-btn', () => {
  render();  
  });  
   
- // Modals  
- const openModal = id => {   
- document.querySelectorAll('.bottom-sheet, .sheet-overlay, .toolbar-btn').forEach(el => el.classList.remove('active'));   
- const m = document.getElementById(id);   
- if(m) {  
- m.classList.add('active');  
- pushWindowHistory();  
- }  
- document.getElementById('pen-floating-buttons')?.classList.replace('flex', 'hidden');  
- };  
-  
+ // Modals
+ const modalOpeners = {};
+ const openModal = id => {
+ modalOpeners[id] = document.activeElement;
+ document.querySelectorAll('.bottom-sheet, .sheet-overlay, .toolbar-btn').forEach(el => el.classList.remove('active'));
+ syncToolbarExpanded();
+ const m = document.getElementById(id);
+ if(m) {
+ m.classList.add('active');
+ pushWindowHistory();
+ const f = m.querySelector('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])');
+ if (f) setTimeout(() => f.focus(), 50);
+ }
+ document.getElementById('pen-floating-buttons')?.classList.replace('flex', 'hidden');
+ };
+
  const closeModal = id => {
    const m = document.getElementById(id);
    if (m && m.classList.contains('active')) {
      m.classList.remove('active');
    }
- };  
+   if (id === 'alert-modal' && focusAfterAlertEl) {
+     const t = focusAfterAlertEl; focusAfterAlertEl = null;
+     setTimeout(() => t.focus(), 50);
+     return;
+   }
+   const opener = modalOpeners[id];
+   if (opener && document.contains(opener)) setTimeout(() => opener.focus(), 50);
+ };
+
+ // Esc: close the topmost open window
+ document.addEventListener('keydown', e => {
+   if (e.key !== 'Escape') return;
+   const activeModals = [...document.querySelectorAll('.modal.active')];
+   if (activeModals.length) {
+     const transient = activeModals.find(m => m.id === 'alert-modal' || m.id === 'confirm-modal');
+     const top = transient || activeModals.reduce((a, b) => {
+       const za = parseInt(getComputedStyle(a).zIndex) || 0;
+       const zb = parseInt(getComputedStyle(b).zIndex) || 0;
+       return zb >= za ? b : a;
+     });
+     if (top.id === 'alert-modal' && alertModalResolve) { const r = alertModalResolve; alertModalResolve = null; r(); }
+     if (top.id === 'confirm-modal' && confirmModalResolve) { const r = confirmModalResolve; confirmModalResolve = null; r(false); }
+     if (top.id === 'exit-modal') { top.classList.remove('active'); return; }
+     closeModal(top.id);
+     return;
+   }
+   if (document.querySelector('.bottom-sheet.active')) closeAllActiveWindows(true);
+ });  
    
  document.querySelectorAll('.settings-btn').forEach(btn => btn.addEventListener('click', () => openModal('settings-menu-modal')));  
    
@@ -2446,10 +2546,13 @@ bindClick('camera-save-btn', () => {
  } catch (err) {  
  if (err.name !== 'AbortError') console.warn(err);  
  }  
- } else {  
- document.getElementById('download-file-btn')?.click();  
- }  
- });  
+ } else {
+ document.getElementById('download-file-btn')?.click();
+ }
+ });
+
+ // Decorative SVGs: hide from assistive tech
+ document.querySelectorAll('svg:not([aria-hidden])').forEach(s => s.setAttribute('aria-hidden', 'true'));
  </script>  
 </body>  
 </html>
