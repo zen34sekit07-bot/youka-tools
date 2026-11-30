@@ -1,5 +1,5 @@
 // sw.js
-const CACHE_NAME = 'youkaen-tools-v54';
+const CACHE_NAME = 'youkaen-tools-v55';
 
 const ASSETS_TO_CACHE = [
   './',
