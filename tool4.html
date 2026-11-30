@@ -1086,7 +1086,7 @@ function renderHistoryList() {
  const ok = await showConfirmModal('このプロジェクト履歴を削除しますか？', '履歴の削除');  
  if (ok) {  
  const rawId = btnDelete.getAttribute('data-id'); const id = isNaN(Number(rawId)) ? rawId : Number(rawId);  
- db.transaction('history', 'readwrite').objectStore('history').delete(id).oncomplete = () => renderHistoryList();  
+ db.transaction('history', 'readwrite').objectStore('history').delete(id).onsuccess = () => renderHistoryList();  
  }  
  return;  
  }  
@@ -2045,7 +2045,7 @@ function renderHistoryList() {
        texts: state.texts, draws: state.draws
      }
    };
-   db.transaction('history', 'readwrite').objectStore('history').put(record).oncomplete = () => {
+   db.transaction('history', 'readwrite').objectStore('history').put(record).onsuccess = () => {
      updateProjectBadge(cleanName);
      renderHistoryList();
      closeModal('export-modal');
