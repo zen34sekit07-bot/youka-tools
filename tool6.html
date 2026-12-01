@@ -783,10 +783,10 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
             "green": "葉もの・枝もの"
         };
         const roleColors = {
-            "main": "bg-rose-500/20 text-rose-300 border-rose-500/40",
+            "main": "bg-rose-500/20 text-rose-700 border-rose-500/40",
             "sub": "bg-amber-500/20 text-amber-700 border-amber-500/40",
             "filler": "bg-sky-500/20 text-sky-700 border-sky-500/40",
-            "green": "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+            "green": "bg-emerald-500/20 text-emerald-700 border-emerald-500/40"
         };
 
         const getGroup = (item) => {
@@ -2105,10 +2105,12 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
         }
 
         // 形タグのうち「その花らしさ」を決める特徴的な形（高得点）と、汎用的な形（低得点）
-        const DISTINCT_FORMS = ['放射状', 'カップ咲き', '球状', '穂状', '平咲き', 'トランペット・星形'];
+        const DISTINCT_FORMS = ['カップ咲き', '球状', '穂状', 'トランペット・星形'];
         const GRAIN_ORDER = { '細かい': 0, '中': 1, '大きい': 2 };
 
+        const similarBaseName = (n) => (n || "").split('（')[0].split('(')[0];
         function scoreSimilarFlowers(base) {
+            const baseSpecies = similarBaseName(base.name);
             const baseTags = flowerTags(base);
             const baseColors = parseFlowerColors(base);
             const baseIsFoliage = baseTags.leaf !== '対象外';
@@ -2123,6 +2125,8 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
                     // カテゴリA（葉もの主体）：葉タイプと粒が両方一致するものだけに絞る
                     if (tg.leaf !== baseTags.leaf) return;
                     if (tg.grain !== baseTags.grain) return;
+                    // 形を1つも共有しないものは、色・役割の一致だけで通さない（同種の品種違いは除く）
+                    if (sharedForm.length === 0 && similarBaseName(f.name) !== baseSpecies) return;
                     const score = sharedForm.length * 3 + sharedColors.length + (sameRole ? 1 : 0);
                     if (score >= 4) scored.push({ f, score, sharedForm, centerMatch: false, grainMatch: true, leafMatch: true, sharedColors });
                 } else {
@@ -2147,7 +2151,9 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
                     // 色：1色1点、ただし上限+2
                     const score = formScore + (centerMatch ? 4 : 0) + grainScore +
                         Math.min(sharedColors.length, 2) + (sameRole ? 1 : 0);
-                    if (score >= 7) scored.push({ f, score, sharedForm, centerMatch, grainMatch, leafMatch: false, sharedColors });
+                    // 形・芯・粒の素点が弱いペアは、色・役割のボーナスで押し上げない（同種の品種違いは除く）
+                    const formCore = formScore + (centerMatch ? 4 : 0) + grainScore;
+                    if (score >= 7 && (formCore >= 6 || similarBaseName(f.name) === baseSpecies)) scored.push({ f, score, sharedForm, centerMatch, grainMatch, leafMatch: false, sharedColors });
                 }
             });
             scored.sort((a, b) => {
