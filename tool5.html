@@ -531,7 +531,7 @@
     </main>
 
     <!-- 合計バー（常時表示） -->
-    <div class="fixed left-0 right-0 z-40 px-3" style="bottom: calc(env(safe-area-inset-bottom, 0px) + 62px)">
+    <div id="quick-total-bar" class="fixed left-0 right-0 z-40 px-3" style="bottom: calc(env(safe-area-inset-bottom, 0px) + 62px)">
         <div class="max-w-lg mx-auto bg-indigo-600 rounded-2xl shadow-xl flex items-center justify-between px-4 py-2.5">
             <p class="text-[#ffffff] font-black text-base">合計 <span id="quick-total-count-badge">0 基</span></p>
             <button type="button" onclick="switchTab('tab-panel-list')" class="bg-slate-800 text-indigo-600 font-black px-4 py-2.5 rounded-xl shadow active:scale-95 transition">リストを見る</button>
@@ -1061,8 +1061,7 @@
             activeCompanyRow: 'all',
             includeSpecialPoints: false,
             summaryTab: 'points',
-            selectedFlower: null,
-            favCompanies: []
+            selectedFlower: null
         };
 
         const DEFAULT_COMPANIES = [
@@ -1073,7 +1072,6 @@
             BRANCH: 'flower_calc_branch',
             FLOWERS: 'flower_calc_custom_flowers',
             FAVORITES: 'flower_calc_favorites',
-            FAV_COMPANIES: 'flower_calc_fav_companies',
             HISTORY: 'flower_calc_history',
             FAV_PROJECTS: 'flower_calc_fav_projects',
             CART: 'flower_calc_active_cart',
@@ -1092,11 +1090,6 @@
             try {
                 const savedFavs = JSON.parse(localStorage.getItem(STORAGE_KEYS.FAVORITES));
                 if (Array.isArray(savedFavs)) state.favorites = savedFavs;
-            } catch (_) {}
-
-            try {
-                const savedFavComps = JSON.parse(localStorage.getItem(STORAGE_KEYS.FAV_COMPANIES));
-                if (Array.isArray(savedFavComps)) state.favCompanies = savedFavComps;
             } catch (_) {}
 
             try {
@@ -1292,6 +1285,25 @@
                 .toLowerCase();
         }
 
+        // 葬儀社候補リストをキーボードに隠れない高さへ調整し、候補に重なる合計バーを一時的に隠す
+        function fitSogishaSuggestList() {
+            const list = document.getElementById('sogisha-suggest-list');
+            const input = document.getElementById('sogisha-search-input');
+            if (!list || !input || list.classList.contains('hidden')) return;
+            const vv = window.visualViewport;
+            const vh = vv ? vv.height : window.innerHeight;
+            const offTop = vv ? vv.offsetTop : 0;
+            const rect = input.getBoundingClientRect();
+            const reserved = (window.innerHeight > vh + 1) ? 12 : 76;
+            const avail = Math.floor(vh - (rect.bottom - offTop) - reserved);
+            list.style.maxHeight = Math.max(96, Math.min(224, avail)) + 'px';
+        }
+
+        function setQuickTotalBarHidden(hidden) {
+            const bar = document.getElementById('quick-total-bar');
+            if (bar) bar.style.display = hidden ? 'none' : '';
+        }
+
         function renderSogishaSuggestions() {
             const input = document.getElementById('sogisha-search-input');
             const list = document.getElementById('sogisha-suggest-list');
@@ -1322,6 +1334,8 @@
                 const panel = document.getElementById('panel-sogisha');
                 if (panel) panel.scrollIntoView({ block: 'start', behavior: 'smooth' });
             }
+            fitSogishaSuggestList();
+            setTimeout(fitSogishaSuggestList, 350);
         }
 
         function syncSogishaPanelUI(isYoukaen, compId) {
@@ -1330,7 +1344,8 @@
             const cats = document.getElementById('panel-sogisha-cats');
             const input = document.getElementById('sogisha-search-input');
             const sug = document.getElementById('sogisha-suggest-list');
-            if (sug) sug.classList.add('hidden');
+            if (sug) { sug.classList.add('hidden'); sug.style.maxHeight = ''; }
+            setQuickTotalBarHidden(false);
             if (isYoukaen) {
                 row?.classList.add('hidden');
                 cats?.classList.add('hidden');
@@ -1349,19 +1364,6 @@
             });
         }
 
-        window.toggleCompanyFav = function(compId, event) {
-            if (event) event.stopPropagation();
-            const idx = state.favCompanies.indexOf(compId);
-            if (idx > -1) {
-                state.favCompanies.splice(idx, 1);
-            } else {
-                state.favCompanies.push(compId);
-            }
-            localStorage.setItem(STORAGE_KEYS.FAV_COMPANIES, JSON.stringify(state.favCompanies));
-            renderCompanyModalList();
-            renderCompanyAccordionList();
-        };
-
         function getCompanyKanaRow(name) {
             if (!name) return 'kanji';
             const clean = name.replace(/^(株式会社|有限会社|合資会社|合同会社)\s*/, '').trim();
@@ -1379,7 +1381,7 @@
             return 'kanji';
         }
 
-        // 葬儀社アコーディオン生成（行内でお気に入り★トグル可能）
+        // 葬儀社アコーディオン生成
         function renderCompanyAccordionList() {
             const container = document.getElementById('company-accordion-menu');
             if (!container) return;
@@ -1389,15 +1391,11 @@
                 return;
             }
             container.innerHTML = comps.map(c => {
-                const isFav = state.favCompanies.includes(c.id);
                 const isSel = state.activeFilter.company === c.id;
                 const cName = c.name.replace(/様+$/, '') + ' 様';
                 return `
                     <div class="flex items-center justify-between p-2 rounded-lg text-[12px] cursor-pointer transition select-none ${isSel ? 'bg-indigo-950 text-white font-bold border border-indigo-500/50' : 'bg-slate-900 hover:bg-slate-850 text-slate-200'}" tabindex="0" role="button" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="selectCompany('${escJsArg(c.id)}');">
                         <div class="flex items-center gap-1.5 min-w-0 pr-1">
-                            <button type="button" onclick="toggleCompanyFav('${escJsArg(c.id)}', event)" class="text-sm shrink-0 ${isFav ? 'text-amber-600' : 'text-slate-600 hover:text-white'}" title="お気に入り登録/解除">
-                                ${isFav ? '★' : '☆'}
-                            </button>
                             <span class="break-all">${escHtml(cName)}</span>
                         </div>
                         ${isSel ? '<span class="text-[13px] text-cyan-400 font-bold shrink-0">選択中</span>' : ''}
@@ -1460,7 +1458,6 @@
             }
 
             container.innerHTML = comps.map(c => {
-                const isFav = state.favCompanies.includes(c.id);
                 const isSel = state.activeFilter.company === c.id;
                 const cName = c.name.replace(/様+$/, '') + ' 様';
                 return `
@@ -3185,10 +3182,21 @@
             const sogishaInput = document.getElementById('sogisha-search-input');
             sogishaInput?.addEventListener('input', () => renderSogishaSuggestions());
             sogishaInput?.addEventListener('focus', () => {
+                setQuickTotalBarHidden(true);
                 renderSogishaSuggestions();
                 const panel = document.getElementById('panel-sogisha');
-                if (panel) setTimeout(() => panel.scrollIntoView({ block: 'start', behavior: 'smooth' }), 250);
+                if (panel) setTimeout(() => { panel.scrollIntoView({ block: 'start', behavior: 'smooth' }); fitSogishaSuggestList(); }, 250);
             });
+            sogishaInput?.addEventListener('blur', () => {
+                setTimeout(() => {
+                    if (document.activeElement !== sogishaInput) setQuickTotalBarHidden(false);
+                }, 150);
+            });
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', () => {
+                    if (document.activeElement === sogishaInput) fitSogishaSuggestList();
+                });
+            }
 
             document.getElementById('btn-clear-sogisha-search')?.addEventListener('click', () => {
                 const input = document.getElementById('sogisha-search-input');
