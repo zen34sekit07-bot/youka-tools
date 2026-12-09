@@ -390,6 +390,20 @@
         <span>説明</span>
       </button>
     </li>
+
+    <li class="tool-row">
+      <a href="altar-designer.html" class="card">
+        <div class="card-body">
+          <h2>07. 花祭壇CGデザイナー</h2>
+          <p>花祭壇のデザイン作成・完成イメージ確認</p>
+        </div>
+        <span class="card-arrow">›</span>
+      </a>
+      <button type="button" class="btn-desc" data-tool="altar" aria-label="花祭壇CGデザイナーの説明">
+        <svg aria-hidden="true" style="width: 19px; height: 19px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+        <span>説明</span>
+      </button>
+    </li>
   </ul>
 
   <!-- ツール説明モーダル -->
@@ -504,6 +518,17 @@
           '発注用プレビュー画像（JPG／PNG保存・LINE等への画像共有）および発注テキストの出力・案件保存',
           '役割別・季節別・色別・五十音順・キーワード検索で花材の特徴や仕入単価を確認できる「花材図鑑」機能'
         ]
+      },
+      altar: {
+        title: '07. 花祭壇CGデザイナー',
+        href: 'altar-designer.html',
+        purpose: '花祭壇のデザインを画面上で作成し、施工前に完成イメージを確認・共有するためのツールです。',
+        features: [
+          'ペン・筆・直線・スロープ（面の自動充填）で花を配置し、花材13種・色・花面の向き（傾きと方位）を調整',
+          '祭壇の段数・段幅・段の高さ・幕の高さ・腰布・背景と、遺影（規格・額・リボン）の設定',
+          '画像保存は常に祭壇全体が映る100%構図で、背景つきPNGと祭壇のみの透過PNG（施工シミュレーターの素材用）を書き出し可能',
+          '作業の自動保存（過去の作業を最大3つまで復元可能）と、名前を付けた案件保存・読込'
+        ]
       }
     };
 
@@ -612,7 +637,8 @@
         { file: 'tool3.html', name: '03. ぴったりベースサーチ' },
         { file: 'tool4.html', name: '04. 写真重ねてチェッカー' },
         { file: 'tool5.html', name: '05. 供花ポイント＆花材計算' },
-        { file: 'tool6.html', name: '06. 花材提案ツール' }
+        { file: 'tool6.html', name: '06. 花材提案ツール' },
+        { file: 'altar-designer.html', name: '07. 花祭壇CGデザイナー' }
       ];
       const toolEl = document.getElementById('latest-update-tool');
       const dateEl = document.getElementById('latest-update-date');
