@@ -175,6 +175,38 @@
       vertical-align: middle;
     }
 
+    /* ページ切替タブ（01〜06 / 07〜） */
+    .page-tabs {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      max-width: 420px;
+      margin-bottom: 14px;
+    }
+    .page-tab {
+      flex: 1;
+      min-height: 48px;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 12px;
+      border: 1px solid #c6c6c4;
+      background: #ffffff;
+      color: #3d3d3d;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #e8e8e6;
+      touch-action: manipulation;
+    }
+    .page-tab[aria-selected="true"] {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 3px 0 #1e40af;
+    }
+    .page-tab:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #e8e8e6;
+    }
+
     /* ツール一覧グリッド＆ボタンらしい立体デザイン */
     .grid {
       display: grid;
@@ -186,6 +218,7 @@
       padding: 0;
       list-style: none;
     }
+    .grid[hidden] { display: none; }
     .tool-row {
       display: flex;
       align-items: stretch;
@@ -306,7 +339,13 @@
     <div id="latest-update-msg" class="latest-update-msg" style="display: none;"></div>
   </div>
 
-  <ul class="grid">
+  <!-- ページ切替タブ -->
+  <div class="page-tabs" role="tablist" aria-label="ツール一覧のページ切替">
+    <button type="button" class="page-tab" id="tab-page-1" role="tab" aria-selected="true" aria-controls="tool-page-1">ツール 01〜06</button>
+    <button type="button" class="page-tab" id="tab-page-2" role="tab" aria-selected="false" aria-controls="tool-page-2">ツール 07〜</button>
+  </div>
+
+  <ul class="grid" id="tool-page-1">
     <li class="tool-row">
       <a href="tool1.html" class="card">
         <div class="card-body">
@@ -391,6 +430,9 @@
       </button>
     </li>
 
+  </ul>
+
+  <ul class="grid" id="tool-page-2" hidden>
     <li class="tool-row">
       <a href="altar-designer.html" class="card">
         <div class="card-body">
@@ -400,6 +442,20 @@
         <span class="card-arrow">›</span>
       </a>
       <button type="button" class="btn-desc" data-tool="altar" aria-label="花祭壇CGデザイナーの説明">
+        <svg aria-hidden="true" style="width: 19px; height: 19px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+        <span>説明</span>
+      </button>
+    </li>
+
+    <li class="tool-row">
+      <a href="houmei-order.html" class="card">
+        <div class="card-body">
+          <h2>08. 血縁関係並べ</h2>
+          <p>故人から血縁の近い順に芳名を並べる</p>
+        </div>
+        <span class="card-arrow">›</span>
+      </a>
+      <button type="button" class="btn-desc" data-tool="houmei" aria-label="血縁関係並べの説明">
         <svg aria-hidden="true" style="width: 19px; height: 19px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
         <span>説明</span>
       </button>
@@ -529,6 +585,17 @@
           '画像保存は常に祭壇全体が映る100%構図で、背景つきPNGと祭壇のみの透過PNG（施工シミュレーターの素材用）を書き出し可能',
           '作業の自動保存（過去の作業を最大3つまで復元可能）と、名前を付けた案件保存・読込'
         ]
+      },
+      houmei: {
+        title: '08. 血縁関係並べ',
+        href: 'houmei-order.html',
+        purpose: '故人から見た血縁の近さの順に、芳名（お名前）を並べるためのツールです。',
+        features: [
+          '「故人から見て…」の検索式入力で関係を選ぶと、血縁の近い順に自動で並び替え（序列表示つき）',
+          '同列の関係は「※同列あり」と表示し、手動で順番を入れ替え可能',
+          '案件ごとに保存でき、家系図タブで世代ごとのつながりを図で確認',
+          'リストの画像保存・共有（LINE送信）とテキストコピーに対応'
+        ]
       }
     };
 
@@ -630,6 +697,34 @@
       });
     }
 
+    // ページ切替タブ（1ページ目: 01〜06 / 2ページ目: 07〜）
+    (function setupPageTabs() {
+      const tabs = [document.getElementById('tab-page-1'), document.getElementById('tab-page-2')];
+      const pages = [document.getElementById('tool-page-1'), document.getElementById('tool-page-2')];
+      if (tabs.some(t => !t) || pages.some(p => !p)) return;
+      function showPage(n, save) {
+        pages.forEach((p, i) => { p.hidden = (i !== n - 1); });
+        tabs.forEach((t, i) => { t.setAttribute('aria-selected', i === n - 1 ? 'true' : 'false'); });
+        if (save) {
+          try { localStorage.setItem('youka_portal_page', String(n)); } catch (_) {}
+          try {
+            const url = new URL(location.href);
+            if (n === 2) url.searchParams.set('page', '2'); else url.searchParams.delete('page');
+            history.replaceState(history.state, '', url);
+          } catch (_) {}
+        }
+      }
+      tabs.forEach((t, i) => t.addEventListener('click', () => showPage(i + 1, true)));
+      let initial = 1;
+      try {
+        const q = new URLSearchParams(location.search).get('page');
+        if (q === '2') initial = 2;
+        else if (q === '1') initial = 1;
+        else if (localStorage.getItem('youka_portal_page') === '2') initial = 2;
+      } catch (_) {}
+      showPage(initial, false);
+    })();
+
     (async function checkToolUpdates() {
       const tools = [
         { file: 'tool1.html', name: '01. 施工シミュレーター' },
@@ -638,7 +733,8 @@
         { file: 'tool4.html', name: '04. 写真重ねてチェッカー' },
         { file: 'tool5.html', name: '05. 供花ポイント＆花材計算' },
         { file: 'tool6.html', name: '06. 花材提案ツール' },
-        { file: 'altar-designer.html', name: '07. 花祭壇CGデザイナー' }
+        { file: 'altar-designer.html', name: '07. 花祭壇CGデザイナー' },
+        { file: 'houmei-order.html', name: '08. 血縁関係並べ' }
       ];
       const toolEl = document.getElementById('latest-update-tool');
       const dateEl = document.getElementById('latest-update-date');

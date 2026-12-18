@@ -1,5 +1,5 @@
 // sw.js
-const CACHE_NAME = 'youkaen-tools-v65';
+const CACHE_NAME = 'youkaen-tools-v66';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -14,7 +14,8 @@ const ASSETS_TO_CACHE = [
   './tool4.html',
   './tool5.html',
   './tool6.html',
-  './altar-designer.html'
+  './altar-designer.html',
+  './houmei-order.html'
 ];
 
 self.addEventListener('install', (event) => {
