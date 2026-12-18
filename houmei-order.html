@@ -68,19 +68,29 @@
     padding:3px 8px 3px 11px; min-height:44px; white-space:nowrap;
   }
   .chain .chip .x { font-size:15px; color:#c62828; margin-left:5px; font-weight:700; }
-  .chain .rel-search {
-    flex:1; min-width:138px; font-family:inherit; font-size:19px; color:#111;
-    min-height:44px; padding:4px 10px;
+  .chain .rel-select-btn {
+    flex:1; min-width:138px; font-family:inherit; font-size:20px; font-weight:700;
+    color:#0d47a1; min-height:44px; padding:4px 10px; text-align:center;
     border:2px solid #1565c0; border-radius:9px; background:#eef4fb;
   }
+  .chain .rel-select-btn:active { background:#e3edf7; }
   .rel-results {
     position:absolute; left:0; right:0; top:calc(100% + 4px); z-index:30;
     background:#fff; border:2px solid #1565c0; border-radius:10px;
     box-shadow:0 6px 18px rgba(0,0,0,.25);
-    max-height:42vh; overflow-y:auto; -webkit-overflow-scrolling:touch;
-    padding:4px;
+    max-height:42vh; display:flex; flex-direction:column;
   }
   .rel-results[hidden] { display:none; }
+  .rel-search-row { flex:none; padding:6px 6px 5px; border-bottom:1px solid #d5e1ee; }
+  .rel-search-input {
+    width:100%; font-family:inherit; font-size:19px; color:#111;
+    min-height:42px; padding:4px 10px;
+    border:2px solid #9db8d2; border-radius:9px; background:#fff;
+  }
+  .rel-list {
+    flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    padding:4px;
+  }
   .rel-results button {
     display:flex; width:100%; align-items:center; gap:8px; text-align:left;
     background:#fff; color:#111; font-size:20px; font-weight:700;
@@ -146,12 +156,13 @@
   .deceased-row .p-body { padding:4px 9px; }
   .person.moving { border-color:#f9a825; background:#fff8e1; }
   .p-line1 { display:flex; align-items:center; gap:7px; }
-  .p-name { flex:1; min-width:0; font-size:26px; font-weight:700; word-break:break-all; line-height:1.25; }
-  .p-name .p-deg { font-size:17px; font-weight:700; color:#bf360c; white-space:nowrap; }
+  .p-row { display:flex; align-items:center; gap:8px; }
+  .p-main { flex:1; min-width:0; }
+  .p-name { flex:1; min-width:0; font-size:29px; font-weight:700; word-break:break-all; line-height:1.25; }
+  .p-name .p-deg { font-size:18px; font-weight:700; color:#bf360c; white-space:nowrap; }
   .deceased-row .p-name { font-size:22px; }
   .deceased-row .p-btns button { min-height:32px; font-size:15px; padding:2px 9px; }
-  .p-line2 { display:flex; align-items:center; gap:6px; margin-top:2px; }
-  .p-same { flex:1; font-size:15px; font-weight:700; color:#e65100; }
+  .p-same { font-size:15px; font-weight:700; color:#e65100; line-height:1.2; margin-top:1px; }
   .p-btns { flex:none; display:flex; gap:6px; margin-left:auto; }
   .p-btns button { min-height:40px; padding:4px 11px; font-size:16px; border-radius:9px; }
   .p-btns button:disabled { opacity:.35; }
@@ -597,6 +608,7 @@ function makeEditor(key, rootId, getWs, opts) {
   };
 
   ed.renderChain = function () {
+    if (ed._relCleanup) { ed._relCleanup(); ed._relCleanup = null; }
     const box = ed.chainEl;
     box.innerHTML = "";
     const lead = document.createElement("span");
@@ -630,23 +642,36 @@ function makeEditor(key, rootId, getWs, opts) {
       no.className = "no"; no.textContent = "の";
       box.appendChild(no);
     }
-    const input = document.createElement("input");
-    input.type = "text";
-    input.className = "rel-search";
-    input.placeholder = ed.path.length ? "次の関係を検索（任意）" : "関係を検索（ひらがな可）";
-    input.setAttribute("aria-label", "関係を検索");
-    input.autocomplete = "off";
-    box.appendChild(input);
+    const selectBtn = document.createElement("button");
+    selectBtn.type = "button";
+    selectBtn.className = "rel-select-btn";
+    selectBtn.textContent = "関係選択▼";
+    selectBtn.setAttribute("aria-haspopup", "listbox");
+    selectBtn.setAttribute("aria-expanded", "false");
+    box.appendChild(selectBtn);
     const results = document.createElement("div");
     results.className = "rel-results";
     results.hidden = true;
+    const searchRow = document.createElement("div");
+    searchRow.className = "rel-search-row";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "rel-search-input";
+    input.placeholder = "検索（ひらがな可）";
+    input.setAttribute("aria-label", "関係を検索");
+    input.autocomplete = "off";
+    searchRow.appendChild(input);
+    results.appendChild(searchRow);
+    const listEl = document.createElement("div");
+    listEl.className = "rel-list";
+    results.appendChild(listEl);
     box.appendChild(results);
 
     const normQ = q => q.trim()
       .replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60))
       .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
       .replace(/\s+/g, "");
-    const showResults = () => {
+    const renderCandidates = () => {
       const q = normQ(input.value);
       let cands = ed.candidates();
       if (q) {
@@ -665,12 +690,12 @@ function makeEditor(key, rootId, getWs, opts) {
         scored.sort((a, b) => b[0] - a[0]);
         cands = scored.map(x => x[1]);
       }
-      results.innerHTML = "";
+      listEl.innerHTML = "";
       if (!cands.length) {
         const d = document.createElement("div");
         d.className = "none";
         d.textContent = "見つかりません。別の言い方で検索してください。";
-        results.appendChild(d);
+        listEl.appendChild(d);
       }
       cands.slice(0, 30).forEach(c => {
         const b = document.createElement("button");
@@ -684,27 +709,66 @@ function makeEditor(key, rootId, getWs, opts) {
         }
         // pointerdownでは選択しない（候補が消えた後に指を離すと、
         // clickが下に隠れたボタンへ貫通してしまうため）。
-        // pointerdownは入力欄のblur防止だけにし、選択はclickで行う。
+        // pointerdownは検索窓のblur防止だけにし、選択はclickで行う。
         b.addEventListener("pointerdown", ev => { ev.preventDefault(); });
         b.addEventListener("click", () => {
           ed.path = c.path.slice();
           ed.preset = EXTRA_CANDIDATES.some(x => x.label === c.label) ? c.label : null;
           ed.renderChain();   // 候補は自動で開かない（追加ボタンを覆わないため）
         });
-        results.appendChild(b);
+        listEl.appendChild(b);
       });
-      results.hidden = false;
     };
-    input.addEventListener("focus", showResults);
-    input.addEventListener("input", showResults);
-    input.addEventListener("blur", () => { setTimeout(() => { results.hidden = true; }, 150); });
+
+    let open = false;
+    const onOutsidePointerDown = ev => {
+      if (!open) return;
+      if (results.contains(ev.target) || selectBtn.contains(ev.target)) return;
+      // リスト外タップは閉じるだけ。下のボタンへ届かせない。
+      ev.preventDefault();
+      ev.stopPropagation();
+      const x = ev.clientX, y = ev.clientY, t = Date.now();
+      const suppressClick = ce => {
+        if (Date.now() - t < 700 &&
+            Math.abs(ce.clientX - x) < 40 && Math.abs(ce.clientY - y) < 40) {
+          ce.preventDefault();
+          ce.stopPropagation();
+        }
+        document.removeEventListener("click", suppressClick, true);
+      };
+      document.addEventListener("click", suppressClick, true);
+      setTimeout(() => document.removeEventListener("click", suppressClick, true), 800);
+      closeResults();
+    };
+    const closeResults = () => {
+      open = false;
+      results.hidden = true;
+      selectBtn.setAttribute("aria-expanded", "false");
+      document.removeEventListener("pointerdown", onOutsidePointerDown, true);
+    };
+    const openResults = () => {
+      open = true;
+      input.value = "";
+      renderCandidates();
+      results.hidden = false;
+      selectBtn.setAttribute("aria-expanded", "true");
+      document.addEventListener("pointerdown", onOutsidePointerDown, true);
+      // 検索窓へはフォーカスしない（キーボードを開かない）。
+      // 検索したい時だけ検索窓をタップしてもらう。
+    };
+    // 次のrenderChainで古いdocumentリスナーを残さない
+    ed._relCleanup = closeResults;
+    selectBtn.addEventListener("click", () => { open ? closeResults() : openResults(); });
+    input.addEventListener("input", renderCandidates);
     input.addEventListener("keydown", e => {
       if (e.key === "Enter") {
-        const first = results.querySelector("button");
-        if (first && !results.hidden) {
+        const first = listEl.querySelector("button");
+        if (first && open) {
           e.preventDefault();
           first.click();
         }
+      } else if (e.key === "Escape") {
+        closeResults();
       }
     });
   };
@@ -744,10 +808,9 @@ function makeEditor(key, rootId, getWs, opts) {
                '<button class="btn-danger" data-act="del">削除</button>';
       }
       li.innerHTML =
-        '<div class="p-rank">' + rankNum + '</div><div class="p-body">' +
-        '<div class="p-line1"><div class="p-name"></div></div>' +
-        '<div class="p-line2"><div class="p-same">' +
-        (douretsu ? "※同列あり" : "") +
+        '<div class="p-rank">' + rankNum + '</div><div class="p-body"><div class="p-row">' +
+        '<div class="p-main"><div class="p-name"></div>' +
+        (douretsu ? '<div class="p-same">※同列あり</div>' : '') +
         '</div><div class="p-btns">' + btns + '</div></div></div>';
       const nameEl = li.querySelector(".p-name");
       nameEl.appendChild(document.createTextNode(displayName(p)));
