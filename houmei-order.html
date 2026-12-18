@@ -682,8 +682,11 @@ function makeEditor(key, rootId, getWs, opts) {
           y.textContent = c.y[0];
           b.appendChild(y);
         }
-        b.addEventListener("pointerdown", ev => {
-          ev.preventDefault();
+        // pointerdownでは選択しない（候補が消えた後に指を離すと、
+        // clickが下に隠れたボタンへ貫通してしまうため）。
+        // pointerdownは入力欄のblur防止だけにし、選択はclickで行う。
+        b.addEventListener("pointerdown", ev => { ev.preventDefault(); });
+        b.addEventListener("click", () => {
           ed.path = c.path.slice();
           ed.preset = EXTRA_CANDIDATES.some(x => x.label === c.label) ? c.label : null;
           ed.renderChain();   // 候補は自動で開かない（追加ボタンを覆わないため）
@@ -700,7 +703,7 @@ function makeEditor(key, rootId, getWs, opts) {
         const first = results.querySelector("button");
         if (first && !results.hidden) {
           e.preventDefault();
-          first.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
+          first.click();
         }
       }
     });
