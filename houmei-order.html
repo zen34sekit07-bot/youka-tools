@@ -477,6 +477,8 @@ function sameRank(x, y) {
 function comparePeople(x, y) {
   const kx = rankKey(x), ky = rankKey(y);
   for (let i = 0; i < 3; i++) if (kx[i] !== ky[i]) return kx[i] - ky[i];
+  // 同列内を手で入れ替えたら、その順（mseq）が出生順より優先
+  if (x.mseq != null && y.mseq != null && x.mseq !== y.mseq) return x.mseq - y.mseq;
   const bx = birthOrder(x), by = birthOrder(y);   // 同列内は出生順（長男→次男…）
   if (bx[0] !== by[0]) return bx[0] - by[0];
   if (bx[1] !== by[1]) return bx[1] - by[1];
@@ -851,7 +853,11 @@ function makeEditor(key, rootId, getWs, opts) {
       const a2 = sortedPeople(ws);
       const i2 = a2.findIndex(x => x.id === id);
       const j2 = act === "moveUp" ? i2 - 1 : i2 + 1;
-      const tmp = a2[i2].seq; a2[i2].seq = a2[j2].seq; a2[j2].seq = tmp;
+      // 同列全員に現在の並びを mseq として刻んでから入れ替える
+      // （seq だけ替えても出生順の判定に負けて並びが変わらないため）
+      a2.forEach((x, i) => { if (sameRank(x, a2[i2])) x.mseq = i; });
+      const tmp = a2[i2].mseq; a2[i2].mseq = a2[j2].mseq; a2[j2].mseq = tmp;
+      const tmp2 = a2[i2].seq; a2[i2].seq = a2[j2].seq; a2[j2].seq = tmp2;
     }
     save(); ed.renderList(); renderTree();
   };
@@ -877,13 +883,20 @@ function makeEditor(key, rootId, getWs, opts) {
       if (!confirm("同じ関係（" + pathLabel(ed.path) + "）の人が既にいます（" + who + "）。\n追加しますか？")) return;
     }
     normalizeSeq(ws);
+    let target;
     if (ed.editingId) {
-      const p = ws.people.find(x => x.id === ed.editingId);
-      if (p) { p.name = name; p.path = ed.path.slice(); p.preset = preset; }
+      target = ws.people.find(x => x.id === ed.editingId);
+      if (target) { target.name = name; target.path = ed.path.slice(); target.preset = preset; delete target.mseq; }
     } else {
       ws.seq = (ws.seq || 0) + 1;
-      ws.people.push({ id: Date.now() + Math.random(), name, path: ed.path.slice(),
-                       preset, seq: ws.seq });
+      target = { id: Date.now() + Math.random(), name, path: ed.path.slice(),
+                 preset, seq: ws.seq };
+      ws.people.push(target);
+    }
+    // 入れ替え済みの同列グループに入る人は、グループの末尾に置く（移動で調整可）
+    if (target) {
+      const group = ws.people.filter(x => x !== target && x.mseq != null && sameRank(x, target));
+      if (group.length) target.mseq = Math.max.apply(null, group.map(x => x.mseq)) + 1;
     }
     ed.cancelEdit();
     save(); ed.renderList(); renderTree();
