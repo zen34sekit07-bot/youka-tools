@@ -143,6 +143,10 @@
       <button id="quick-tool" class="ui-btn h-12 w-12 rounded-xl bg-[#1e2636]/95 hover:bg-slate-700 border-2 border-slate-500 text-white shadow-xl flex items-center justify-center" title="タップでツールを切替">
         <span id="quick-tool-icon" class="text-[22px] leading-none">🖊️</span>
       </button>
+      <button id="btn-flower-defaults" class="ui-btn h-12 px-2.5 rounded-xl bg-[#1e2636]/95 hover:bg-slate-700 border-2 border-slate-500 text-white shadow-xl flex flex-col items-center justify-center" title="選択中の花材のサイズと向きを初期値に戻す">
+        <span class="text-[15px] leading-none">↺</span>
+        <span class="text-[10px] font-bold leading-tight">初期値</span>
+      </button>
     </div>
     <!-- 簡易選択ポップアップ（ドロップダウン風・アイコン＋名前のみ） -->
     <div id="quick-popup-backdrop" class="hidden absolute inset-0 z-30"></div>
@@ -856,20 +860,22 @@
 /* ============================================================================
    1. 定数・マスターデータ定義
    ============================================================================ */
+// 花材ごとの初期値（実寸目安）: defaultSize=花径(mm)、faceStart/faceEnd=向き（0°上〜90°正面）。
+// 菊類は上〜正面、バラ・トルコは少しだけ上向き、ユリ・胡蝶蘭は正面で大サイズ、葉物は大きめ。
 const FLOWERS = [
-  { id: "kik_white",    name: "白菊",   short: "白菊",   defaultSize: 95,  colorable: false, defaultColor: "#ffffff" },
-  { id: "spray_mum",    name: "SPマム", short: "SPマム", defaultSize: 85,  colorable: false, defaultColor: "#ffffff" },
-  { id: "kasumi",       name: "カスミ", short: "カスミ", defaultSize: 90,  colorable: false, defaultColor: "#ffffff" },
-  { id: "carnation",    name: "カーネ", short: "カーネ", defaultSize: 75,  colorable: true,  defaultColor: "#f472b6" },
-  { id: "sp_carnation", name: "SPカーネ", short: "SPカーネ", defaultSize: 60, colorable: true, defaultColor: "#f9a8d4" },
-  { id: "rose",         name: "バラ",   short: "バラ",   defaultSize: 80,  colorable: true,  defaultColor: "#ec4899" },
-  { id: "lisianthus",   name: "トルコ", short: "トルコ", defaultSize: 85,  colorable: true,  defaultColor: "#e9d5ff" },
-  { id: "phalaenopsis", name: "胡蝶蘭", short: "胡蝶蘭", defaultSize: 100, colorable: true,  defaultColor: "#ffffff" },
-  { id: "lily",         name: "ユリ",   short: "ユリ",   defaultSize: 110, colorable: true,  defaultColor: "#ffffff" },
-  { id: "stock",        name: "ストック", short: "ストック", defaultSize: 180, colorable: true,  defaultColor: "#c084fc" },
-  { id: "foliage",      name: "葉物",   short: "葉物",   defaultSize: 110, colorable: false, defaultColor: "#2d6a4f" },
-  { id: "areca",        name: "アレカヤシ", short: "アレカ", defaultSize: 150, colorable: false, defaultColor: "#2d6a4f" },
-  { id: "leather_fern", name: "レザーファン", short: "レザー", defaultSize: 120, colorable: false, defaultColor: "#1f5130" }
+  { id: "kik_white",    name: "白菊",   short: "白菊",   defaultSize: 95,  faceStart: 0,  faceEnd: 90, colorable: false, defaultColor: "#ffffff" },
+  { id: "spray_mum",    name: "SPマム", short: "SPマム", defaultSize: 60,  faceStart: 0,  faceEnd: 90, colorable: false, defaultColor: "#ffffff" },
+  { id: "kasumi",       name: "カスミ", short: "カスミ", defaultSize: 80,  faceStart: 45, faceEnd: 90, colorable: false, defaultColor: "#ffffff" },
+  { id: "carnation",    name: "カーネ", short: "カーネ", defaultSize: 75,  faceStart: 60, faceEnd: 90, colorable: true,  defaultColor: "#f472b6" },
+  { id: "sp_carnation", name: "SPカーネ", short: "SPカーネ", defaultSize: 50, faceStart: 60, faceEnd: 90, colorable: true,  defaultColor: "#f9a8d4" },
+  { id: "rose",         name: "バラ",   short: "バラ",   defaultSize: 90,  faceStart: 65, faceEnd: 80, colorable: true,  defaultColor: "#ec4899" },
+  { id: "lisianthus",   name: "トルコ", short: "トルコ", defaultSize: 90,  faceStart: 65, faceEnd: 80, colorable: true,  defaultColor: "#e9d5ff" },
+  { id: "phalaenopsis", name: "胡蝶蘭", short: "胡蝶蘭", defaultSize: 120, faceStart: 90, faceEnd: 90, colorable: true,  defaultColor: "#ffffff" },
+  { id: "lily",         name: "ユリ",   short: "ユリ",   defaultSize: 160, faceStart: 90, faceEnd: 90, colorable: true,  defaultColor: "#ffffff" },
+  { id: "stock",        name: "ストック", short: "ストック", defaultSize: 180, faceStart: 0, faceEnd: 45, colorable: true,  defaultColor: "#c084fc" },
+  { id: "foliage",      name: "葉物",   short: "葉物",   defaultSize: 150, faceStart: 30, faceEnd: 60, colorable: false, defaultColor: "#2d6a4f" },
+  { id: "areca",        name: "アレカヤシ", short: "アレカ", defaultSize: 180, faceStart: 30, faceEnd: 60, colorable: false, defaultColor: "#2d6a4f" },
+  { id: "leather_fern", name: "レザーファン", short: "レザー", defaultSize: 170, faceStart: 30, faceEnd: 60, colorable: false, defaultColor: "#1f5130" }
 ];
 // 葉物系の花材（選ぶと「背面葉物」レイヤーへ自動で切り替わる対象）
 const LEAF_FLOWER_IDS = ["foliage", "areca", "leather_fern"];
@@ -1022,7 +1028,7 @@ const state = {
   altarTiers: 3,
   altarTierHeightsCm: [30, 30, 30, 30, 30], // v9: 段ごとの高さ(cm)。index 0 = 下から1段目。各段 15 | 30 | 45、既定は全段30
   altarSkirtHeightCm: 90, // v9: 祭壇幕（ドレープ）の高さ(cm)。60 | 90 の2択、既定90
-  altarTierWidthsCm: [360, 270, 180], // v7: 段ごとの幅(cm)。index 0 = 下から1段目。未設定(null/欠落)の段は自動幅
+  altarTierWidthsCm: [], // 段ごとの幅(cm)。index 0 = 下から1段目。空=自動（ピラミッド型）。手で動かした段だけ数値が入る
   showGrid: true,
   gridIntervalCm: 30,  // 10 | 15 | 30 | 45 | 60
   gridSnap: false,
@@ -1553,15 +1559,24 @@ function followPortraitDefault(prevTotalCm) {
   lastAltarTotalCm = getAltarDimensionsCm().totalAltarHeightCm;
 }
 
-// v7: 段ごとの幅。t は下から数えた段番号（1=最下段）。
-// 個別設定があればそれを使い（祭壇全幅を超えないよう制限）、無ければ従来の自動幅。
+// 段ごとの幅。t は下から数えた段番号（1=最下段）。
+// 自動幅はピラミッド型: 最下段=祭壇の最大幅、最上段（遺影の段）=180cmを基準に、
+// 間の段は均等に伸ばす。段数・最大幅を変えた時は自動幅へ戻してアンバランスを防ぐ。
+function autoTierWidthCm(t) {
+  const W = state.altarWidthCm;
+  const N = Math.max(1, state.altarTiers);
+  if (N === 1) return W;
+  const top = Math.min(180, W);
+  const w = W - (W - top) * (t - 1) / (N - 1);
+  return Math.max(40, Math.min(W, Math.round(w / 5) * 5));
+}
 function getTierWidthCm(t) {
   const arr = Array.isArray(state.altarTierWidthsCm) ? state.altarTierWidthsCm : [];
   const v = arr[t - 1];
   if (typeof v === "number" && isFinite(v) && v > 0) {
     return Math.max(40, Math.min(state.altarWidthCm, v));
   }
-  return state.altarWidthCm * (1 - (t - 1) * 0.08);
+  return autoTierWidthCm(t);
 }
 
 function screenToWorldCm(clientX, clientY) {
@@ -4181,6 +4196,13 @@ function applyWorkData(data) {
   if (Array.isArray(data.altarTierWidthsCm)) {
     state.altarTierWidthsCm = data.altarTierWidthsCm.slice(0, 5).map(v =>
       (typeof v === "number" && isFinite(v) && v > 0) ? v : null);
+    // 上の段が下の段より広い（アンバランスな）保存値は、ピラミッド型の自動幅へ戻す
+    const tiersNow = Math.max(1, Math.min(5, state.altarTiers || 3));
+    let unbalanced = false;
+    for (let t = 2; t <= tiersNow; t++) {
+      if (getTierWidthCm(t) > getTierWidthCm(t - 1) + 0.5) unbalanced = true;
+    }
+    if (unbalanced) state.altarTierWidthsCm = [];
   }
   // v9: 段ごとの高さ（配列の各段が 15/30/45 の時だけ採用、それ以外は既定30）
   if (Array.isArray(data.altarTierHeightsCm)) {
@@ -4776,6 +4798,34 @@ function applyDefaultPenPresetForFlower() {
   if (state.strokeTool === "pen" || state.strokeTool === "line") buildPresetList();
 }
 
+// 花材の初期値（実寸目安のサイズ＋向き）をペン／スロープへ適用する。
+// 花材を切り替えた時と、画面内の「↺初期値」ボタンを押した時に使う。
+function applyFlowerDefaults(f) {
+  if (!f) f = FLOWERS.find(item => item.id === state.flowerId);
+  if (!f) return;
+  state.penSize = f.defaultSize;
+  state.commonFaceStart = f.faceStart;
+  state.commonFaceEnd = f.faceEnd;
+  state.commonFaceLR = false;
+  state.commonFaceAzStart = 0;
+  state.commonFaceAzEnd = 0;
+  setRangeUI("inp-pen-size", "val-pen-size", state.penSize, " mm");
+  syncCommonFaceSliders();
+  capturePresetParams("pen");
+
+  state.fillSize = f.defaultSize;
+  state.fillFaceStart = f.faceStart;
+  state.fillFaceEnd = f.faceEnd;
+  state.fillFaceLR = false;
+  state.fillFaceAzStart = 0;
+  state.fillFaceAzEnd = 0;
+  capturePresetParams("fill");
+  syncFillPresetUI();
+  updateFillGapUI();
+  renderFlowerAnglePreview();
+  scheduleAutoSave();
+}
+
 function selectFlower(flowerId) {
   state.flowerId = flowerId;
   const f = FLOWERS.find(item => item.id === flowerId);
@@ -4798,18 +4848,7 @@ function selectFlower(flowerId) {
   // v11: 花材を切り替えたら、その花材の既定ペンプリセットを適用する
   applyDefaultPenPresetForFlower();
 
-  state.penSize = f.defaultSize;
-  document.getElementById("inp-pen-size").value = f.defaultSize;
-  document.getElementById("val-pen-size").textContent = `${f.defaultSize} mm`;
-  capturePresetParams("pen");
-
-  state.fillSize = f.defaultSize;
-  capturePresetParams("fill");
-  const fillSizeInp = document.getElementById("inp-fill-size");
-  if (fillSizeInp) fillSizeInp.value = f.defaultSize;
-  const fillSizeVal = document.getElementById("val-fill-size");
-  if (fillSizeVal) fillSizeVal.textContent = `${f.defaultSize} mm`;
-  updateFillGapUI();
+  applyFlowerDefaults(f);
 
   const paletteBox = document.getElementById("color-palette-box");
   paletteBox.style.opacity = f.colorable ? "1" : "0.42";
@@ -6292,6 +6331,11 @@ bindRange("inp-common-face-lr-end", "val-common-face-lr-end", "commonFaceLREnd",
 });
 
 // プリセット操作ボタン
+document.getElementById("btn-flower-defaults").addEventListener("click", () => {
+  const f = FLOWERS.find(item => item.id === state.flowerId);
+  applyFlowerDefaults(f);
+  if (f) showToast(`${f.name}を初期値（${f.defaultSize}mm・向き${f.faceStart}°→${f.faceEnd}°）に戻しました`);
+});
 document.getElementById("btn-preset-add").addEventListener("click", createPreset);
 document.getElementById("btn-preset-reset").addEventListener("click", resetPresets);
 
@@ -6319,10 +6363,12 @@ document.getElementById("btn-detail-toggle").addEventListener("click", () => {
 });
 
 bindRange("inp-altar-width", "val-altar-width", "altarWidthCm", " cm", () => {
+  state.altarTierWidthsCm = []; // 最大幅を変えたらピラミッド型の自動幅へ
   renderTierWidthControls();
   fitAltarToViewport(false);
 });
 bindRange("inp-altar-tiers", "val-altar-tiers", "altarTiers", " 段", () => {
+  state.altarTierWidthsCm = []; // 段数を変えたらピラミッド型の自動幅へ
   // v9: 定位置にいた遺影だけを新しい最上段へ追従させる（動かした遺影は保持）
   followPortraitDefault(lastAltarTotalCm);
   renderTierWidthControls();
